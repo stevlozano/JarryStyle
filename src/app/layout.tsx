@@ -7,6 +7,10 @@ import "./globals.css";
 const sans = DM_Sans({ variable: "--font-sans-app", subsets: ["latin"], fallback: ["system-ui", "Helvetica Neue", "Arial", "sans-serif"] });
 const display = Instrument_Serif({ variable: "--font-display-app", subsets: ["latin"], weight: "400", style: ["normal", "italic"], fallback: ["Georgia", "Times New Roman", "serif"] });
 
+// Todo el sitio se genera por visita: casi todas las páginas leen la base (catálogo, horarios, datos del negocio)
+// o la sesión. Así `next build` en Vercel nunca necesita conectarse a Supabase.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { default: "Jarry Style — Barbería", template: "%s · Jarry Style" },
   description: "Reserva tu corte en segundos. Calendario en vivo, promociones y recordatorios automáticos.",
