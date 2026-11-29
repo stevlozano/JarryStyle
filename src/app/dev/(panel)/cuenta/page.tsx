@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { InstallApp } from "@/features/push/install-app";
 import { PageHeader } from "@/components/ui/page-header";
 import { SecuritySettings } from "@/features/auth/components/security-settings";
 import { getMyPasskeys } from "@/features/client/queries";
@@ -14,6 +15,7 @@ export default async function DevCuenta() {
   return (
     <>
       <PageHeader title="Mi cuenta" description={`${dev.name} · ${dev.email}. Tu entrada es /dev; cambia la contraseña inicial y activa los dos pasos.`} />
+      <InstallApp portal="dev" className="mb-4" />
       <SecuritySettings portal="dev" totpEnabled={dev.totpEnabled} passwordChangedAt={row?.passwordChangedAt?.toISOString() ?? null}
         passkeys={passkeys.map((p) => ({ ...p, createdAt: p.createdAt.toISOString() }))} />
     </>

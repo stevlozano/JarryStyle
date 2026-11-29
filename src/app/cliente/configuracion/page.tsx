@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { PushCard } from "@/features/push/push-card";
+import { InstallApp } from "@/features/push/install-app";
 import { PageHeader } from "@/components/ui/page-header";
 import { SecuritySettings } from "@/features/auth/components/security-settings";
 import { DeleteAccount } from "@/features/auth/components/delete-account";
@@ -17,6 +18,7 @@ export default async function Configuracion() {
     <>
       <PageHeader title="Configuración" description="Notificaciones, contraseñas, verificación en dos pasos y huella." />
       <PushCard portal="client" className="mb-4" />
+      <InstallApp portal="client" className="mb-4" />
       <SecuritySettings
         portal="client"
         totpEnabled={user.totpEnabled}

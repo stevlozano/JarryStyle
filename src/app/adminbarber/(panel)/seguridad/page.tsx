@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { PushCard } from "@/features/push/push-card";
+import { InstallApp } from "@/features/push/install-app";
 import { PageHeader } from "@/components/ui/page-header";
 import { SecuritySettings } from "@/features/auth/components/security-settings";
 import { getMyPasskeys } from "@/features/client/queries";
@@ -16,6 +17,7 @@ export default async function AdminSeguridad() {
     <>
       <PageHeader title="Seguridad" description="Tu acceso es solo por /adminbarber. Activa la verificación en dos pasos para proteger el panel." />
       <PushCard portal="admin" className="mb-4" />
+      <InstallApp portal="admin" className="mb-4" />
       <SecuritySettings
         portal="admin"
         totpEnabled={admin.totpEnabled}

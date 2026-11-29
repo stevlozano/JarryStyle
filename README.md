@@ -42,6 +42,16 @@ npm run dev
 3. **Region** de las funciones (Settings → Functions) igual o cercana a la de tu proyecto Supabase.
 4. **Cron:** `vercel.json` llama `/api/cron/reminders` una vez al día (lo que permite el plan Hobby). Para que los avisos de 24 h y 2 h lleguen a la hora, ejecuta `supabase/cron.sql` en Supabase: lo llama cada 5 minutos.
 
+## Tres apps instalables
+
+| App | Se instala desde | Abre en | Icono |
+|---|---|---|---|
+| **Jarry Style** (clientes) | `/ingresar` o la portada | `/cliente` | J blanca sobre negro |
+| **Jarry Barbero** | `/adminbarber/ingresar` | `/adminbarber` | J negra sobre blanco |
+| **Jarry Dev** | `/dev/ingresar` | `/dev` | `</>` verde |
+
+Cada una tiene su manifest en `public/apps/` y su propio alcance: el barbero no ve la app de clientes y viceversa. En Android/PC aparece el botón «Instalar app» en el login; en iPhone: Compartir → «Agregar a inicio».
+
 ## Notificaciones push (como una app)
 
 - Cada panel muestra «Activa las notificaciones». Llegan aunque la web esté cerrada (Android, PC, Mac). En **iPhone** primero hay que instalarla: Compartir → «Agregar a inicio» y abrirla desde ahí (iOS 16.4+).

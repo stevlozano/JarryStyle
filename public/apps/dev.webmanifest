@@ -1,0 +1,51 @@
+{
+  "id": "/dev",
+  "name": "Jarry Dev",
+  "short_name": "Jarry Dev",
+  "description": "Consola de la plataforma: admins, planes y base de datos",
+  "start_url": "/dev",
+  "scope": "/dev",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "shortcuts": [
+    {
+      "name": "Admins y cobros",
+      "url": "/dev/admins"
+    },
+    {
+      "name": "En vivo",
+      "url": "/dev/en-vivo"
+    }
+  ],
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "es-PE",
+  "dir": "ltr",
+  "categories": [
+    "business",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/apps/dev.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apps/dev-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/apps/dev-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/apps/dev-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

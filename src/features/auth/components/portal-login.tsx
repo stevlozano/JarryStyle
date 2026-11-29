@@ -11,6 +11,7 @@ import { passkeyLoginOptions, passkeyLoginVerify } from "../passkeys";
 import { SlideToSubmit } from "./slide-to-submit";
 import { BackButton } from "@/components/ui/back-button";
 import { notify } from "@/lib/notify";
+import { InstallApp } from "@/features/push/install-app";
 import { photos } from "@/lib/photos";
 
 type Portal = "client" | "admin" | "dev";
@@ -117,6 +118,8 @@ export function PortalLogin({ portal, next }: { portal: Portal; next?: string })
               ¿Nuevo aquí? <Link className="text-white/80 underline underline-offset-2" href="/registro">Crea tu cuenta</Link>
             </p>
           )}
+          {/* Cada puerta instala su propia app: clientes, barbero o dev */}
+          <InstallApp portal={portal} dark className="mt-6" />
         </form>
       </section>
 

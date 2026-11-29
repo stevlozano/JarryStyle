@@ -1,0 +1,51 @@
+{
+  "id": "/adminbarber",
+  "name": "Jarry Barbero",
+  "short_name": "Barbero",
+  "description": "Agenda, cobros y clientes del barbero",
+  "start_url": "/adminbarber",
+  "scope": "/adminbarber",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "shortcuts": [
+    {
+      "name": "Agenda de hoy",
+      "url": "/adminbarber/reservas?r=hoy"
+    },
+    {
+      "name": "Ingresos",
+      "url": "/adminbarber/ingresos"
+    }
+  ],
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "es-PE",
+  "dir": "ltr",
+  "categories": [
+    "business",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/apps/admin.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apps/admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/apps/admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/apps/admin-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

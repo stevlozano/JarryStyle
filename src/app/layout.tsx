@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   applicationName: "Jarry Style",
   appleWebApp: { capable: true, title: "Jarry Style", statusBarStyle: "black-translucent" },
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
+  // App de clientes. /adminbarber y /dev tienen su propia app instalable (ver sus layout.tsx)
+  manifest: "/apps/cliente.webmanifest",
 };
 
 export const viewport: Viewport = {
