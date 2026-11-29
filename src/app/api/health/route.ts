@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
  * Diagnóstico de la instalación: dice qué variables faltan y si la base responde.
  * Nunca devuelve valores, solo sí/no y códigos de error de Postgres.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const bench = new URL(req.url).searchParams.has("bench");
   const env = (k: string) => !!process.env[k]?.trim();
   const dbUrl = process.env.DATABASE_URL ?? "";
   let port = "";
@@ -31,6 +32,16 @@ export async function GET() {
                (select count(*)::int from pg_tables where schemaname = 'public' and tablename = 'users') as users`);
       const r = rows[0];
       database = { conexion: "ok", tablas: r.tables, tablas_creadas: r.users ? "sí" : "no: falta npm run db:push" };
+      if (bench) {
+        // Tiempos vistos desde el servidor (Vercel): consultas seguidas y en paralelo
+        const seq: number[] = [];
+        for (let i = 0; i < 5; i++) { const t = Date.now(); await db.execute(sql`select 1`); seq.push(Date.now() - t); }
+        const t0 = Date.now();
+        await Promise.all(Array.from({ length: 6 }, () => db.execute(sql`select 1`)));
+        database.ms_seguidas = seq;
+        database.ms_6_en_paralelo = Date.now() - t0;
+        database.region = process.env.VERCEL_REGION ?? "local";
+      }
     } catch (e) {
       const err = e as { code?: string; message?: string };
       const hint: Record<string, string> = {
