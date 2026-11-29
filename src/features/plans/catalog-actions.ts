@@ -13,6 +13,7 @@ const done = (message: string) => { revalidatePath("/dev", "layout"); return { o
 
 const catalogSchema = z.object({
   id: z.string().optional(),
+  billing: z.enum(["subscription", "one_time"]).default("subscription"),
   name: z.string().trim().min(2, "Ponle nombre al plan").max(40),
   tagline: z.string().trim().max(60).optional(),
   description: z.string().trim().max(400).optional(),
@@ -32,7 +33,7 @@ export async function saveCatalogPlan(input: z.input<typeof catalogSchema>): Pro
   if (!p.success) return { ok: false, error: p.error.issues[0].message };
   const d = p.data;
   const values = {
-    name: d.name, tagline: d.tagline || null, description: d.description || null,
+    billing: d.billing, name: d.name, tagline: d.tagline || null, description: d.description || null,
     priceCents: toCents(d.price), cycleMonths: d.cycleMonths, trialDays: d.trialDays, setupCents: toCents(d.setup),
     features: JSON.stringify(d.features), highlight: d.highlight, active: d.active,
   };

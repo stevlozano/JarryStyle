@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/server/db";
@@ -19,6 +19,19 @@ const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida");
 const soles = z.coerce.number().min(0, "Monto inválido").max(100_000);
 const done = (message: string) => { revalidatePath("/dev", "layout"); return { ok: true as const, message }; };
 const deny = { ok: false as const, error: "Inicia sesión en /dev" };
+
+/** Compra única: marca «pagada» cuando la suma de pagos cubre el precio (o la desmarca si el precio subió). */
+async function refreshPaidOff(planId: string) {
+  const [r] = await db.select({
+    billing: schema.adminPlans.billing, price: schema.adminPlans.priceCents, paidOffAt: schema.adminPlans.paidOffAt,
+    paid: sql<number>`coalesce((select sum(amount_cents) from plan_payments where plan_payments.plan_id = admin_plans.id), 0)`.mapWith(Number),
+  }).from(schema.adminPlans).where(eq(schema.adminPlans.id, planId));
+  if (!r || r.billing !== "one_time") return { balance: 0 };
+  const balance = Math.max(0, r.price - r.paid);
+  const paidOff = balance === 0;
+  if (paidOff !== !!r.paidOffAt) await db.update(schema.adminPlans).set({ paidOffAt: paidOff ? new Date() : null }).where(eq(schema.adminPlans.id, planId));
+  return { balance };
+}
 
 const createSchema = z.object({
   name: z.string().trim().min(2, "Nombre muy corto").max(60),
@@ -49,14 +62,26 @@ export async function createAdmin(input: z.input<typeof createSchema>): Promise<
   const cat = await db.query.planCatalog.findFirst({ where: eq(schema.planCatalog.id, d.catalogId) });
   if (!cat) return { ok: false, error: "Ese plan ya no existe en Mis planes" };
   d.plan = cat.name; // el nombre siempre es el del catálogo
-  const priceCents = toCents(d.price);
+  // Compra única: el total es precio + instalación; suscripción: el precio de cada cobro
+  const priceCents = toCents(d.price) + (cat.billing === "one_time" ? toCents(d.setup ?? 0) : 0);
   // El primer cobro lo elige el dev en el calendario (hoy, en 2 meses…); desde ahí se repite cada N meses
   const nextDueOn = d.firstDueOn;
-  await db.transaction(async (tx) => {
+  const oneTime = cat.billing === "one_time";
+  const planId = await db.transaction(async (tx) => {
     const [user] = await tx.insert(schema.users).values({ name: d.name, phone: d.phone, email, role: "admin", passwordHash: await hashPassword(d.password) }).returning({ id: schema.users.id });
-    const [plan] = await tx.insert(schema.adminPlans).values({ userId: user.id, catalogId: cat.id, plan: cat.name, priceCents, cycleMonths: d.cycleMonths, billingDay: Number(nextDueOn.slice(8)), startedOn: todayISO(), nextDueOn }).returning({ id: schema.adminPlans.id });
-    if (d.paidNow) await tx.insert(schema.planPayments).values({ planId: plan.id, amountCents: priceCents + toCents(d.setup ?? 0), method: d.method, months: d.cycleMonths, paidOn: todayISO(), coversTo: nextDueOn });
+    const [plan] = await tx.insert(schema.adminPlans).values({
+      userId: user.id, catalogId: cat.id, billing: cat.billing, features: cat.features, plan: cat.name, priceCents,
+      cycleMonths: oneTime ? 1 : d.cycleMonths, billingDay: Number(nextDueOn.slice(8)), startedOn: todayISO(), nextDueOn,
+    }).returning({ id: schema.adminPlans.id });
+    if (d.paidNow) {
+      await tx.insert(schema.planPayments).values({
+        planId: plan.id, amountCents: oneTime ? priceCents : priceCents + toCents(d.setup ?? 0), method: d.method,
+        months: oneTime ? 0 : d.cycleMonths, paidOn: todayISO(), coversTo: nextDueOn,
+      });
+    }
+    return plan.id;
   });
+  await refreshPaidOff(planId);
   revalidatePath("/dev", "layout");
   return { ok: true, data: { email }, message: "Admin creado" };
 }
@@ -75,13 +100,16 @@ export async function savePlan(input: z.input<typeof planSchema>): Promise<Actio
   if (p.data.catalogId && !cat) return { ok: false, error: "Ese plan ya no existe en Mis planes" };
   const current = await db.query.adminPlans.findFirst({ where: eq(schema.adminPlans.userId, p.data.userId), columns: { id: true } });
   if (!cat && !current) return { ok: false, error: "Elige un plan de Mis planes" };
-  const values = { catalogId: cat?.id ?? null, plan: cat?.name ?? p.data.plan, priceCents: toCents(p.data.price), cycleMonths: p.data.cycleMonths, billingDay: Number(p.data.nextDueOn.slice(8)), nextDueOn: p.data.nextDueOn, notes: p.data.notes || null };
-  await db.insert(schema.adminPlans).values({ userId: p.data.userId, startedOn: todayISO(), ...values })
-    .onConflictDoUpdate({ target: schema.adminPlans.userId, set: values });
+  // Al cambiar de plan del catálogo se copia su tipo y lo que incluye
+  const values = { ...(cat ? { billing: cat.billing, features: cat.features } : {}), catalogId: cat?.id ?? null, plan: cat?.name ?? p.data.plan, priceCents: toCents(p.data.price), cycleMonths: p.data.cycleMonths, billingDay: Number(p.data.nextDueOn.slice(8)), nextDueOn: p.data.nextDueOn, notes: p.data.notes || null };
+  const [saved] = await db.insert(schema.adminPlans).values({ userId: p.data.userId, startedOn: todayISO(), ...values })
+    .onConflictDoUpdate({ target: schema.adminPlans.userId, set: values })
+    .returning({ id: schema.adminPlans.id });
+  await refreshPaidOff(saved.id);
   return done("Plan guardado");
 }
 
-const paySchema = z.object({ planId: z.string().min(1), months: z.coerce.number().int().min(1).max(12), amount: soles, method: z.enum(["yape", "cash", "transfer"]) });
+const paySchema = z.object({ planId: z.string().min(1), months: z.coerce.number().int().min(0).max(12), amount: soles, method: z.enum(["yape", "cash", "transfer"]) });
 
 /** Registra un pago de N cobros: corre el vencimiento N × ciclo meses desde el vencimiento actual (si debía, salda lo pendiente). */
 export async function registerPlanPayment(input: z.input<typeof paySchema>): Promise<ActionResult> {
@@ -90,13 +118,18 @@ export async function registerPlanPayment(input: z.input<typeof paySchema>): Pro
   if (!p.success) return { ok: false, error: p.error.issues[0].message };
   const plan = await db.query.adminPlans.findFirst({ where: eq(schema.adminPlans.id, p.data.planId) });
   if (!plan) return { ok: false, error: "Plan no encontrado" };
-  const coversTo = addMonths(plan.nextDueOn, p.data.months * plan.cycleMonths, plan.billingDay);
+  if (!(p.data.amount > 0)) return { ok: false, error: "Monto inválido" };
+  const oneTime = plan.billing === "one_time";
+  // Suscripción: el pago corre el vencimiento N ciclos · Compra única: abona al saldo (la fecha límite no cambia)
+  const months = oneTime ? 0 : Math.max(1, p.data.months);
+  const coversTo = oneTime ? plan.nextDueOn : addMonths(plan.nextDueOn, months * plan.cycleMonths, plan.billingDay);
   await db.transaction(async (tx) => {
-    await tx.insert(schema.planPayments).values({ planId: plan.id, amountCents: toCents(p.data.amount), method: p.data.method, months: p.data.months * plan.cycleMonths, paidOn: todayISO(), coversTo });
+    await tx.insert(schema.planPayments).values({ planId: plan.id, amountCents: toCents(p.data.amount), method: p.data.method, months: months * plan.cycleMonths, paidOn: todayISO(), coversTo });
     await tx.update(schema.adminPlans).set({ nextDueOn: coversTo, status: "active" }).where(eq(schema.adminPlans.id, plan.id));
   });
+  const { balance } = await refreshPaidOff(plan.id);
   const user = await db.query.users.findFirst({ where: eq(schema.users.id, plan.userId), columns: { name: true, phone: true } });
-  const n = user ? await createNotice({ ...plan, ...user, nextDueOn: coversTo }, "paid") : null;
+  const n = user ? await createNotice({ ...plan, ...user, nextDueOn: coversTo, balanceCents: balance }, "paid") : null;
   return done(n?.whatsapp === "sent" ? "Pago registrado y confirmación enviada por WhatsApp" : "Pago registrado");
 }
 
@@ -113,7 +146,8 @@ export async function sendPlanNotice(planId: string): Promise<ActionResult<{ mes
   const plan = await db.query.adminPlans.findFirst({ where: eq(schema.adminPlans.id, planId) });
   const user = plan && (await db.query.users.findFirst({ where: eq(schema.users.id, plan.userId), columns: { name: true, phone: true } }));
   if (!plan || !user) return { ok: false, error: "Plan no encontrado" };
-  const n = await createNotice({ ...plan, ...user }, "manual");
+  const { balance } = await refreshPaidOff(plan.id);
+  const n = await createNotice({ ...plan, ...user, balanceCents: balance }, "manual");
   revalidatePath("/dev", "layout");
   if (!n) return { ok: false, error: "No se pudo crear el aviso" };
   const sent = n.whatsapp === "sent";

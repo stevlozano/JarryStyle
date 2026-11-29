@@ -76,8 +76,8 @@ export async function getUsers() {
     .select({
       id: schema.users.id, name: schema.users.name, email: schema.users.email, phone: schema.users.phone, role: schema.users.role,
       totp: schema.users.totpEnabled, createdAt: schema.users.createdAt,
-      lastSeen: sql<number | null>`(select extract(epoch from max(created_at)) * 1000 from events where events.user_id = ${schema.users.id})`.mapWith(Number),
-      bookings: sql<number>`(select count(*) from bookings where bookings.user_id = ${schema.users.id})`.mapWith(Number),
+      lastSeen: sql<number | null>`(select extract(epoch from max(created_at)) * 1000 from events where events.user_id = users.id)`.mapWith(Number),
+      bookings: sql<number>`(select count(*) from bookings where bookings.user_id = users.id)`.mapWith(Number),
     })
     .from(schema.users)
     .orderBy(desc(schema.users.createdAt));

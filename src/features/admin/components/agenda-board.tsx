@@ -7,7 +7,8 @@ import { Button, Dropdown, Label } from "@heroui/react";
 import {
   Banknote, CalendarCheck, Check, CircleDashed, Clock, MessageCircle, MoreHorizontal, Search, Smartphone, StickyNote, Tag, UserCheck, UserX, Wallet, X,
 } from "lucide-react";
-import { chargeBooking, setBookingStatus } from "../actions";
+import { setBookingStatus } from "../actions";
+import { chargeOrQueue } from "@/features/offline/offline-actions";
 import type { AgendaRow, Phase } from "../agenda";
 import { StatGrid } from "@/components/ui/sb";
 import { formatPEN } from "@/lib/money";
@@ -214,7 +215,7 @@ function useRowActions(r: AgendaRow) {
   const run = (fn: () => Promise<Parameters<typeof notify>[0]>) => start(async () => { notify(await fn()); });
   return {
     pending,
-    charge: (m: "yape" | "cash") => run(() => chargeBooking(r.id, m)),
+    charge: (m: "yape" | "cash") => run(() => chargeOrQueue(r.id, m)),
     status: (s: "completed" | "no_show" | "cancelled" | "confirmed") => run(() => setBookingStatus(r.id, s)),
   };
 }

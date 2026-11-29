@@ -1,18 +1,18 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { sendWhatsApp, whatsappEnabled } from "@/server/notify/whatsapp";
 import { pushSafe } from "@/server/notify/push";
 import { formatPEN } from "@/lib/money";
 import { formatDate, todayISO } from "@/lib/time";
-import { planMessage, planState, type NoticeKind } from "./status";
+import { planMessage, planState, type Billing, type NoticeKind } from "./status";
 
-type PlanRow = { id: string; userId: string; plan: string; priceCents: number; cycleMonths: number; nextDueOn: string; name: string; phone: string };
+type PlanRow = { id: string; userId: string; plan: string; priceCents: number; cycleMonths: number; nextDueOn: string; name: string; phone: string; billing?: Billing; balanceCents?: number };
 
 /** Guarda el aviso y, si WhatsApp está configurado, lo envía. `key` evita repetir avisos automáticos. */
 export async function createNotice(p: PlanRow, kind: NoticeKind, opts: { key?: string; dueOn?: string } = {}) {
   const dueOn = opts.dueOn ?? p.nextDueOn;
-  const message = planMessage(kind, { name: p.name, plan: p.plan, priceCents: p.priceCents, cycleMonths: p.cycleMonths, dueOn });
+  const message = planMessage(kind, { name: p.name, plan: p.plan, priceCents: p.priceCents, cycleMonths: p.cycleMonths, dueOn, billing: p.billing, balanceCents: p.balanceCents });
   const [row] = await db.insert(schema.planNotices)
     .values({ planId: p.id, kind, dueOn, message, key: opts.key ?? null })
     .onConflictDoNothing()
@@ -37,10 +37,16 @@ export async function createNotice(p: PlanRow, kind: NoticeKind, opts: { key?: s
 export async function runPlanReminders() {
   const today = todayISO();
   const plans = await db
-    .select({ id: schema.adminPlans.id, userId: schema.adminPlans.userId, plan: schema.adminPlans.plan, priceCents: schema.adminPlans.priceCents, cycleMonths: schema.adminPlans.cycleMonths, nextDueOn: schema.adminPlans.nextDueOn, status: schema.adminPlans.status, name: schema.users.name, phone: schema.users.phone })
+    .select({
+      id: schema.adminPlans.id, userId: schema.adminPlans.userId, plan: schema.adminPlans.plan, priceCents: schema.adminPlans.priceCents,
+      cycleMonths: schema.adminPlans.cycleMonths, nextDueOn: schema.adminPlans.nextDueOn, status: schema.adminPlans.status,
+      billing: schema.adminPlans.billing, paidOffAt: schema.adminPlans.paidOffAt, name: schema.users.name, phone: schema.users.phone,
+      balanceCents: sql<number>`${schema.adminPlans.priceCents} - coalesce((select sum(amount_cents) from plan_payments where plan_payments.plan_id = admin_plans.id), 0)`.mapWith(Number),
+    })
     .from(schema.adminPlans)
     .innerJoin(schema.users, eq(schema.users.id, schema.adminPlans.userId))
-    .where(eq(schema.adminPlans.status, "active"));
+    // Las compras únicas ya pagadas no generan avisos nunca
+    .where(and(eq(schema.adminPlans.status, "active"), or(eq(schema.adminPlans.billing, "subscription"), isNull(schema.adminPlans.paidOffAt))));
   let created = 0;
   for (const p of plans) {
     const s = planState(p, today);

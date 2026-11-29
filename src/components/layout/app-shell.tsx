@@ -21,6 +21,9 @@ type Props = {
   children: React.ReactNode;
 };
 
+/** Al salir se borran las pantallas guardadas para el modo sin internet (nadie más las ve en este equipo). */
+const forgetOfflinePages = () => { try { navigator.serviceWorker?.controller?.postMessage({ type: "logout" }); } catch { /* sin SW */ } };
+
 const SPRING = { type: "spring", stiffness: 420, damping: 36 } as const;
 const initials = (n: string) => n.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
@@ -75,7 +78,7 @@ export function AppShell({ portal, sections, account, root, bellHref, bellCount 
           <div className="flex flex-col gap-px pt-1">
             {open && <Heading>Cuenta</Heading>}
             {account.map((i) => <NavLink key={i.href} item={i} active={i === active} open={open} />)}
-            <form action={signOut}>
+            <form action={signOut} onSubmit={forgetOfflinePages}>
               <ToolButton open={open} label="Salir" type="submit">
                 <LogOut className="size-4 shrink-0" />
               </ToolButton>
@@ -246,7 +249,7 @@ function MobileNav({ items, activeHref, dark, onToggleTheme, signOut }: { items:
                     </button>
                   ))}
                 </div>
-                <form action={signOut}>
+                <form action={signOut} onSubmit={forgetOfflinePages}>
                   <button type="submit" className="flex shrink-0 items-center gap-1.5 rounded-full bg-sb-primary px-2.5 py-2 text-[11px] font-semibold text-sb-on-primary">
                     <LogOut className="size-3.5" />Salir
                   </button>

@@ -1,4 +1,5 @@
 import { PushCard } from "@/features/push/push-card";
+import { OfflineStatus } from "@/features/offline/offline-status";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavItem, NavSection } from "@/components/layout/nav-icons";
 import { requireUser } from "@/server/auth/dal";
@@ -34,6 +35,7 @@ export default async function ClienteLayout({ children }: LayoutProps<"/cliente"
   ];
   return (
     <AppShell portal="client" sections={sections} account={account} root="/cliente" bellHref="/cliente/recordatorios" bellCount={unread} user={{ name: user.name, subtitle: "Cliente" }}>
+      <OfflineStatus />
       <PushCard portal="client" dismissible className="mb-4" />
       {children}
     </AppShell>

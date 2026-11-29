@@ -18,15 +18,21 @@ export type CurrentUser = {
 export const getSessionUser = cache(async (portal: Portal): Promise<CurrentUser | null> => {
   const s = await readSession(portal);
   if (!s) return null;
-  const u = await db.query.users.findFirst({
-    where: eq(schema.users.id, s.sub),
-    columns: { id: true, name: true, phone: true, email: true, role: true, totpEnabled: true },
-  });
+  // Usuario + estado de su plan en UNA consulta (cada página del panel la hace: debe ser rápida)
+  const [row] = await db
+    .select({
+      id: schema.users.id, name: schema.users.name, phone: schema.users.phone, email: schema.users.email,
+      role: schema.users.role, totpEnabled: schema.users.totpEnabled, planStatus: schema.adminPlans.status,
+    })
+    .from(schema.users)
+    .leftJoin(schema.adminPlans, eq(schema.adminPlans.userId, schema.users.id))
+    .where(eq(schema.users.id, s.sub))
+    .limit(1);
   // El rol en la base manda: si cambió, la sesión deja de valer
-  if (!u || u.role !== roleOf(portal)) return null;
+  if (!row || row.role !== roleOf(portal)) return null;
   // Admin con el plan suspendido por el dev: pierde el acceso al panel
-  if (u.role === "admin" && (await db.query.adminPlans.findFirst({ where: eq(schema.adminPlans.userId, u.id), columns: { status: true } }))?.status === "suspended") return null;
-  return u;
+  if (row.role === "admin" && row.planStatus === "suspended") return null;
+  return { id: row.id, name: row.name, phone: row.phone, email: row.email, role: row.role, totpEnabled: row.totpEnabled };
 });
 
 /** Cliente con sesión (nunca devuelve al admin). */

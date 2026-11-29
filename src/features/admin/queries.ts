@@ -77,7 +77,7 @@ export async function listBookings(opts: { from?: string; to?: string; limit?: n
       note: b.note,
       createdAt: b.createdAt,
       promo: schema.promotions.title,
-      visits: sql<number>`(select count(*) from bookings v where v.user_id = ${b.userId} and v.status = 'completed')`.mapWith(Number),
+      visits: sql<number>`(select count(*) from bookings v where v.user_id = bookings.user_id and v.status = 'completed')`.mapWith(Number),
     })
     .from(b)
     .innerJoin(schema.services, eq(b.serviceId, schema.services.id))
@@ -97,8 +97,8 @@ export async function listClients() {
       phone: schema.users.phone,
       email: schema.users.email,
       createdAt: schema.users.createdAt,
-      visits: sql<number>`(select count(*) from bookings where bookings.user_id = ${schema.users.id} and bookings.status = 'completed')`.mapWith(Number),
-      lastVisit: sql<string | null>`(select max(date) from bookings where bookings.user_id = ${schema.users.id} and bookings.status = 'completed')`,
+      visits: sql<number>`(select count(*) from bookings where bookings.user_id = users.id and bookings.status = 'completed')`.mapWith(Number),
+      lastVisit: sql<string | null>`(select max(date) from bookings where bookings.user_id = users.id and bookings.status = 'completed')`,
     })
     .from(schema.users)
     .where(eq(schema.users.role, "client"))

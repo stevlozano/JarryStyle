@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button, Dropdown, Label } from "@heroui/react";
 import { Banknote, Check, MoreHorizontal, Phone, Smartphone, UserX, X } from "lucide-react";
-import { chargeBooking, setBookingStatus } from "../actions";
+import { setBookingStatus } from "../actions";
+import { chargeOrQueue } from "@/features/offline/offline-actions";
 import { notify } from "@/lib/notify";
 import { formatPEN } from "@/lib/money";
 import { minToLabel } from "@/lib/time";
@@ -116,8 +117,8 @@ function Row({ it }: { it: AgendaItem }) {
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease }} className="overflow-hidden">
             <div className="flex flex-wrap items-center gap-2 pl-10 pt-3">
               <span className="text-xs text-muted">Cobrar {formatPEN(it.totalCents)} con</span>
-              <button disabled={pending} onClick={() => run(() => chargeBooking(it.id, "yape"))} className="flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"><Smartphone className="size-3.5" /> Yape</button>
-              <button disabled={pending} onClick={() => run(() => chargeBooking(it.id, "cash"))} className="flex items-center gap-1.5 rounded-full bg-default px-4 py-2 text-xs font-semibold"><Banknote className="size-3.5" /> Efectivo</button>
+              <button disabled={pending} onClick={() => run(() => chargeOrQueue(it.id, "yape"))} className="flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"><Smartphone className="size-3.5" /> Yape</button>
+              <button disabled={pending} onClick={() => run(() => chargeOrQueue(it.id, "cash"))} className="flex items-center gap-1.5 rounded-full bg-default px-4 py-2 text-xs font-semibold"><Banknote className="size-3.5" /> Efectivo</button>
             </div>
           </motion.div>
         )}

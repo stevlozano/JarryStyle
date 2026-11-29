@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PushCard } from "@/features/push/push-card";
+import { OfflineStatus } from "@/features/offline/offline-status";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavItem, NavSection } from "@/components/layout/nav-icons";
 import { requireAdmin } from "@/server/auth/dal";
@@ -49,6 +50,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/adminbarbe
   const user = await requireAdmin();
   return (
     <AppShell portal="admin" sections={sections} account={account} root="/adminbarber" bellHref="/adminbarber/reservas?r=hoy" user={{ name: user.name, subtitle: "Admin" }}>
+      <OfflineStatus sync />
       <PlanBanner userId={user.id} />
       <PushCard portal="admin" dismissible className="mb-4" />
       {children}

@@ -20,7 +20,9 @@ export default async function DevAdmins() {
   const today = todayISO();
   const active = admins.filter((a) => a.status === "active");
   // Equivalente mensual: un plan de S/ 120 cada 2 meses suma S/ 60 al mes
-  const mrr = Math.round(active.reduce((s, a) => s + (a.priceCents ?? 0) / (a.cycleMonths ?? 1), 0));
+  // Solo suscripciones suman al ingreso mensual; las ventas únicas se cuentan aparte
+  const mrr = Math.round(active.filter((a) => a.billing !== "one_time").reduce((s, a) => s + (a.priceCents ?? 0) / (a.cycleMonths ?? 1), 0));
+  const oneTimeSales = admins.filter((a) => a.billing === "one_time");
   const late = admins.filter((a) => a.state?.tone === "overdue").length;
   const soon = admins.filter((a) => a.state?.tone === "soon" || a.state?.tone === "today").length;
   const wa = whatsappEnabled();
@@ -36,7 +38,7 @@ export default async function DevAdmins() {
         className="grid-cols-2 md:grid-cols-4"
         items={[
           { label: "Admins", value: admins.length, icon: Users, hint: `${active.length} con plan activo` },
-          { label: "Ingreso mensual", value: formatPEN(mrr), icon: Wallet, hint: "Equivalente mensual de planes activos" },
+          { label: "Ingreso mensual", value: formatPEN(mrr), icon: Wallet, hint: oneTimeSales.length ? `Suscripciones · ${oneTimeSales.length} venta(s) única(s) aparte` : "Equivalente mensual de suscripciones" },
           { label: "Por vencer", value: soon, icon: BadgeCheck, hint: "Hoy o en 3 días" },
           { label: "Vencidos", value: late, icon: AlertTriangle, hint: late ? "Cobra o suspende" : "Nadie debe" },
         ]}
@@ -72,7 +74,7 @@ export default async function DevAdmins() {
             {payments.map((p) => (
               <li key={p.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-sb-low">
                 <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                <span className="text-xs text-sb-variant">{METHOD[p.method]} · {p.months} {p.months === 1 ? "mes" : "meses"} · próximo {formatDate(p.coversTo, { weekday: undefined, month: "short" })}</span>
+                <span className="text-xs text-sb-variant">{METHOD[p.method]} · {p.months === 0 ? "pago único (compra)" : <>{p.months} {p.months === 1 ? "mes" : "meses"} · próximo {formatDate(p.coversTo, { weekday: undefined, month: "short" })}</>}</span>
                 <span className="w-20 text-right font-semibold tabular-nums">{formatPEN(p.amountCents)}</span>
               </li>
             ))}

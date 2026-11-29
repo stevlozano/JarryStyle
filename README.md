@@ -52,6 +52,16 @@ npm run dev
 
 Cada una tiene su manifest en `public/apps/` y su propio alcance: el barbero no ve la app de clientes y viceversa. En Android/PC aparece el botón «Instalar app» en el login; en iPhone: Compartir → «Agregar a inicio».
 
+## Sin internet
+
+- La app guarda los archivos y la **última versión de cada pantalla abierta**: sin señal se sigue viendo (agenda, ingresos, etc.). Una pantalla nunca abierta muestra `offline.html`.
+- El barbero puede **cobrar reservas y registrar ventas sueltas sin internet**: se guardan en el equipo (IndexedDB) y se envían solas al volver la conexión (`/api/offline/sync`), con la fecha en que se hicieron y sin duplicar (cada operación tiene su id).
+- Al cerrar sesión se borran las pantallas guardadas de ese equipo.
+
+## Planes y ventas del sistema (dev)
+
+En **Mis planes** cada plan es **Suscripción** (cada 1/2/3/6/12 meses) o **Pago único** (compra del sistema, sin mensualidades y sin código fuente). La venta única guarda lo que incluía al momento de vender, acepta pagos en partes (avisa mientras quede saldo) y tiene **Detalle de la venta** imprimible.
+
 ## Notificaciones push (como una app)
 
 - Cada panel muestra «Activa las notificaciones». Llegan aunque la web esté cerrada (Android, PC, Mac). En **iPhone** primero hay que instalarla: Compartir → «Agregar a inicio» y abrirla desde ahí (iOS 16.4+).

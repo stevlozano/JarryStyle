@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PushCard } from "@/features/push/push-card";
+import { OfflineStatus } from "@/features/offline/offline-status";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavItem, NavSection } from "@/components/layout/nav-icons";
 import { requireDev } from "@/server/auth/dal";
@@ -45,6 +46,7 @@ export default async function DevLayout({ children }: LayoutProps<"/dev">) {
   return (
     <AppShell portal="dev" sections={sections} account={account} root="/dev" bellHref={alerts ? "/dev/admins" : "/dev/seguridad"} bellCount={alerts} user={{ name: dev.name, subtitle: "Dev" }}>
       <PlanAlerts />
+      <OfflineStatus />
       <PushCard portal="dev" dismissible className="mb-4" />
       {children}
     </AppShell>

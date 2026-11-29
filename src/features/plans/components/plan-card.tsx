@@ -1,16 +1,18 @@
 import { Check, Gift, Wrench } from "lucide-react";
 import { formatPEN } from "@/lib/money";
 import { cn } from "@/lib/cn";
-import { cycleLabel, cycleName } from "../status";
+import { cycleLabel, cycleName, type Billing } from "../status";
 
 export type PlanCardData = {
+  billing?: Billing;
   name: string; tagline?: string | null; description?: string | null; priceCents: number; cycleMonths: number;
   trialDays: number; setupCents: number; features: string[]; highlight: boolean; active?: boolean;
 };
 
 /** Tarjeta de un plan tal como se le muestra al barbero (sirve también de vista previa en el editor). */
 export function PlanCard({ p, footer, className }: { p: PlanCardData; footer?: React.ReactNode; className?: string }) {
-  const monthly = p.cycleMonths > 1 ? Math.round(p.priceCents / p.cycleMonths) : null;
+  const oneTime = p.billing === "one_time";
+  const monthly = !oneTime && p.cycleMonths > 1 ? Math.round(p.priceCents / p.cycleMonths) : null;
   return (
     <article className={cn("sb-card relative flex flex-col gap-4 p-5", p.highlight && "ring-2 ring-sb-primary", p.active === false && "opacity-60", className)}>
       <div className="flex items-start justify-between gap-2">
@@ -27,16 +29,16 @@ export function PlanCard({ p, footer, className }: { p: PlanCardData; footer?: R
       <div>
         <p className="flex items-baseline gap-1.5">
           <span className="text-3xl font-bold tracking-tight tabular-nums">{formatPEN(p.priceCents)}</span>
-          <span className="text-sm text-sb-variant">{cycleLabel(p.cycleMonths)}</span>
+          <span className="text-sm text-sb-variant">{oneTime ? "pago único" : cycleLabel(p.cycleMonths)}</span>
         </p>
         <p className="mt-0.5 text-[11.5px] text-sb-variant">
-          {cycleName(p.cycleMonths)}{monthly !== null && ` · equivale a ${formatPEN(monthly)} al mes`}
+          {oneTime ? "Compra del sistema · sin mensualidades · sin código fuente" : <>{cycleName(p.cycleMonths)}{monthly !== null && ` · equivale a ${formatPEN(monthly)} al mes`}</>}
         </p>
       </div>
 
       {(p.trialDays > 0 || p.setupCents > 0) && (
         <div className="flex flex-wrap gap-1.5 text-[11.5px]">
-          {p.trialDays > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 font-medium text-emerald-700 dark:text-emerald-300"><Gift className="size-3" /> {p.trialDays} días gratis</span>}
+          {p.trialDays > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 font-medium text-emerald-700 dark:text-emerald-300"><Gift className="size-3" /> {p.trialDays} {oneTime ? "días para pagar" : "días gratis"}</span>}
           {p.setupCents > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-sb-low px-2.5 py-1 font-medium"><Wrench className="size-3" /> Instalación {formatPEN(p.setupCents)}</span>}
         </div>
       )}

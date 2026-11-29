@@ -10,7 +10,7 @@ import type { CatalogItem } from "../queries";
 import { CYCLES } from "../status";
 import { PlanCard } from "./plan-card";
 
-const empty = { id: "", name: "", tagline: "", description: "", price: "", cycleMonths: 1, trialDays: "0", setup: "0", features: [] as string[], highlight: false, active: true };
+const empty = { id: "", billing: "subscription" as "subscription" | "one_time", name: "", tagline: "", description: "", price: "", cycleMonths: 1, trialDays: "0", setup: "0", features: [] as string[], highlight: false, active: true };
 type Form = typeof empty;
 const pill = (on: boolean) => cn("rounded-full px-3 py-1.5 text-xs font-medium", on ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low hover:bg-sb-container");
 const cents = (v: string) => Math.round((Number(v) || 0) * 100);
@@ -23,7 +23,7 @@ export function CatalogManager({ plans }: { plans: CatalogItem[] }) {
   const [feature, setFeature] = useState("");
 
   const edit = (p?: CatalogItem) => {
-    setF(p ? { id: p.id, name: p.name, tagline: p.tagline ?? "", description: p.description ?? "", price: String(p.priceCents / 100), cycleMonths: p.cycleMonths,
+    setF(p ? { id: p.id, billing: p.billing, name: p.name, tagline: p.tagline ?? "", description: p.description ?? "", price: String(p.priceCents / 100), cycleMonths: p.cycleMonths,
       trialDays: String(p.trialDays), setup: String(p.setupCents / 100), features: p.features, highlight: p.highlight, active: p.active } : empty);
     setFeature("");
     setOpen(true);
@@ -93,7 +93,21 @@ export function CatalogManager({ plans }: { plans: CatalogItem[] }) {
                     <TextField value={f.tagline} onChange={(tagline) => setF((x) => ({ ...x, tagline }))}><Label>Frase corta</Label><Input placeholder="Ej. El más elegido" /></TextField>
                   </div>
 
+                  {/* Tipo de venta: suscripción (se cobra cada N meses) o compra del sistema en un solo pago */}
                   <div className="flex flex-col gap-1.5">
+                    <Label>Tipo de venta</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([["subscription", "Suscripción", "Se cobra cada mes (o cada N meses)"], ["one_time", "Pago único", "Compra el sistema una vez · sin código fuente"]] as const).map(([v, t, d]) => (
+                        <button key={v} type="button" onClick={() => setF((x) => ({ ...x, billing: v }))}
+                          className={cn("rounded-2xl px-3 py-2.5 text-left", f.billing === v ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low hover:bg-sb-container")}>
+                          <span className="block text-sm font-semibold">{t}</span>
+                          <span className={cn("block text-[11px]", f.billing === v ? "opacity-80" : "text-sb-variant")}>{d}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {f.billing === "subscription" && <div className="flex flex-col gap-1.5">
                     <Label>Cobrar cada</Label>
                     <div className="flex flex-wrap gap-1.5">
                       {CYCLES.map((m) => (
@@ -102,11 +116,11 @@ export function CatalogManager({ plans }: { plans: CatalogItem[] }) {
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </div>}
 
                   <div className="grid grid-cols-3 gap-3">
-                    <TextField value={f.price} onChange={(v) => setF((x) => ({ ...x, price: v.replace(/[^\d.]/g, "") }))} isRequired><Label>Precio S/ por cobro</Label><Input inputMode="decimal" placeholder="79" /></TextField>
-                    <TextField value={f.trialDays} onChange={(v) => setF((x) => ({ ...x, trialDays: v.replace(/\D/g, "").slice(0, 3) }))}><Label>Días gratis</Label><Input inputMode="numeric" /></TextField>
+                    <TextField value={f.price} onChange={(v) => setF((x) => ({ ...x, price: v.replace(/[^\d.]/g, "") }))} isRequired><Label>{f.billing === "one_time" ? "Precio del sistema S/" : "Precio S/ por cobro"}</Label><Input inputMode="decimal" placeholder={f.billing === "one_time" ? "1500" : "79"} /></TextField>
+                    <TextField value={f.trialDays} onChange={(v) => setF((x) => ({ ...x, trialDays: v.replace(/\D/g, "").slice(0, 3) }))}><Label>{f.billing === "one_time" ? "Días para pagar" : "Días gratis"}</Label><Input inputMode="numeric" /></TextField>
                     <TextField value={f.setup} onChange={(v) => setF((x) => ({ ...x, setup: v.replace(/[^\d.]/g, "") }))}><Label>Instalación S/</Label><Input inputMode="decimal" /></TextField>
                   </div>
 
@@ -128,7 +142,7 @@ export function CatalogManager({ plans }: { plans: CatalogItem[] }) {
                     </ul>
                     <div className="flex gap-2">
                       <TextField value={feature} onChange={setFeature} aria-label="Nuevo beneficio" className="flex-1">
-                        <Input placeholder="Ej. Recordatorios por WhatsApp" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addFeature(); } }} />
+                        <Input placeholder={f.billing === "one_time" ? "Ej. 3 meses de soporte incluidos" : "Ej. Recordatorios por WhatsApp"} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addFeature(); } }} />
                       </TextField>
                       <Button variant="secondary" onPress={addFeature}><Plus className="size-4" /> Agregar</Button>
                     </div>

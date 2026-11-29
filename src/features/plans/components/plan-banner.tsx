@@ -14,7 +14,9 @@ export async function PlanBanner({ userId }: { userId: string }) {
     <div role="status" className={cn("mb-4 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm", late ? "bg-red-500/10 text-red-700 dark:text-red-300" : "bg-amber-500/10 text-amber-800 dark:text-amber-200")}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <p>
-        <b>Plan {p.plan}: {p.state.label.toLowerCase()}</b> ({formatPEN(p.priceCents)} · {formatDate(p.nextDueOn, { weekday: undefined })}).{" "}
+        {p.billing === "one_time"
+          ? <><b>Compra del sistema: {p.state.label.toLowerCase()}</b> (saldo {formatPEN(Math.max(0, p.balanceCents))} · {formatDate(p.nextDueOn, { weekday: undefined })}).{" "}</>
+          : <><b>Plan {p.plan}: {p.state.label.toLowerCase()}</b> ({formatPEN(p.priceCents)} · {formatDate(p.nextDueOn, { weekday: undefined })}).{" "}</>}
         {late ? "Regulariza tu pago para evitar la suspensión del panel." : "Paga a tiempo para que tu agenda siga activa."}
       </p>
     </div>

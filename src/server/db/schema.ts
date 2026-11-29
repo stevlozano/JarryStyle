@@ -274,6 +274,8 @@ export const events = pgTable(
 /** Catálogo de planes que vende el dev (Básico, Pro…): precio, frecuencia y qué incluye */
 export const planCatalog = pgTable("plan_catalog", {
   id: id(),
+  /** subscription = se cobra cada N meses · one_time = compra del sistema en un solo pago (sin código fuente) */
+  billing: text("billing", { enum: ["subscription", "one_time"] }).notNull().default("subscription"),
   name: text("name").notNull(),
   tagline: text("tagline"), // frase corta: «Para empezar»
   description: text("description"),
@@ -300,7 +302,12 @@ export const adminPlans = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** Plan del catálogo del que salió (nombre y precio se copian: cambiar el catálogo no cambia lo ya pactado) */
     catalogId: text("catalog_id").references(() => planCatalog.id, { onDelete: "set null" }),
+    billing: text("billing", { enum: ["subscription", "one_time"] }).notNull().default("subscription"),
     plan: text("plan").notNull(),
+    /** Lo que incluye, copiado al momento de la venta (JSON string[]): cambiar el catálogo no cambia lo vendido */
+    features: text("features").notNull().default("[]"),
+    /** Compra única: cuándo quedó pagada por completo (null = falta saldo) */
+    paidOffAt: ts("paid_off_at"),
     priceCents: integer("price_cents").notNull(), // monto de cada cobro
     /** Cada cuántos meses se cobra (1 = mensual, 2 = bimestral, 3, 6, 12) */
     cycleMonths: integer("cycle_months").notNull().default(1),

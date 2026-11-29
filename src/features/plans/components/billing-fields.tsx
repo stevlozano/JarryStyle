@@ -15,13 +15,22 @@ const QUICK = [
   { label: "En 3 meses", months: 3 },
 ];
 
+// Compra única: plazos cortos para pagar el sistema
+const QUICK_ONE_TIME = [
+  { label: "Hoy", days: 0 },
+  { label: "En 7 días", days: 7 },
+  { label: "En 15 días", days: 15 },
+  { label: "En 30 días", days: 30 },
+];
+const plusDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
 const pill = (on: boolean) => cn("rounded-full px-3 py-1.5 text-xs font-medium", on ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low hover:bg-sb-container");
 
 /**
  * Frecuencia de cobro + fecha del primer (o próximo) cobro en un calendario.
  * El calendario marca con un punto todos los cobros que vienen, así se ve el ritmo de un vistazo.
  */
-export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, dueLabel = "Primer cobro" }: {
+export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, dueLabel = "Primer cobro", oneTime = false }: {
   today: string;
   cycle: number;
   onCycle: (m: number) => void;
@@ -29,14 +38,16 @@ export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, d
   onDue: (iso: string) => void;
   priceCents: number;
   dueLabel?: string;
+  /** Compra única: sin frecuencia; solo la fecha límite para pagar */
+  oneTime?: boolean;
 }) {
-  const upcoming = schedule(due, cycle, 12);
+  const upcoming = oneTime ? [due] : schedule(due, cycle, 12);
   const marked = new Set(upcoming);
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(due);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
+      {!oneTime && <div className="flex flex-col gap-1.5">
         <Label>Cobrar cada</Label>
         <div className="flex flex-wrap gap-1.5">
           {CYCLES.map((m) => (
@@ -45,12 +56,14 @@ export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, d
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-1.5">
-        <Label>{dueLabel}</Label>
+        <Label>{oneTime ? "Fecha límite de pago" : dueLabel}</Label>
         <div className="flex flex-wrap gap-1.5">
-          {QUICK.map((q) => {
+          {oneTime
+            ? QUICK_ONE_TIME.map((q) => { const iso = plusDays(today, q.days); return <button key={q.label} type="button" className={pill(due === iso)} onClick={() => onDue(iso)}>{q.label}</button>; })
+            : QUICK.map((q) => {
             const iso = addMonths(today, q.months);
             return <button key={q.label} type="button" className={pill(due === iso)} onClick={() => onDue(iso)}>{q.label}</button>;
           })}
@@ -90,6 +103,13 @@ export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, d
           </Calendar.Grid>
         </Calendar>
 
+        {oneTime ? (
+          <div className="flex flex-col gap-2 rounded-2xl bg-sb-low p-3">
+            <p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> Pago único · {formatPEN(priceCents)}</p>
+            <p className="text-[12.5px]">Fecha límite: <b>{valid ? formatDate(due, { weekday: "short", month: "short" }) : "—"}</b></p>
+            <p className="text-[11.5px] text-sb-variant">Sin mensualidades. Puede pagar en partes: se avisa solo mientras quede saldo y deja de avisar al completar el pago.</p>
+          </div>
+        ) : (
         <div className="flex flex-col gap-2 rounded-2xl bg-sb-low p-3">
           <p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> {cycleName(cycle)} · {formatPEN(priceCents)} {cycleLabel(cycle)}</p>
           <p className="text-[11.5px] text-sb-variant">Próximos cobros (se repiten solos):</p>
@@ -102,6 +122,7 @@ export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, d
             ))}
           </ol>
         </div>
+        )}
       </div>
     </div>
   );

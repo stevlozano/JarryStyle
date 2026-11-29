@@ -1,12 +1,8 @@
-"use client";
-
-import { motion } from "motion/react";
-
-/** Cambio de pantalla: fundido corto; los bloques de la página suben en cascada (.sb-page). */
+/**
+ * Cambio de pantalla: los bloques suben en cascada solo con CSS (.sb-page en globals.css).
+ * Sin JavaScript a propósito: el contenido se ve apenas llega el HTML, aunque la red sea lenta
+ * o la página venga de la copia guardada para el modo sin internet.
+ */
 export function PageTransition({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div className="sb-page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
-      {children}
-    </motion.div>
-  );
+  return <div className="sb-page">{children}</div>;
 }

@@ -29,10 +29,27 @@ export function schedule(first: string, cycle: number, count = 6, day = Number(f
 }
 
 export type PlanTone = "ok" | "soon" | "today" | "overdue" | "off";
+export type Billing = "subscription" | "one_time";
 
-export function planState(p: { status: "active" | "suspended"; nextDueOn: string }, today: string): { tone: PlanTone; label: string; days: number } {
+export const BILLING_LABEL: Record<Billing, string> = { subscription: "Suscripción", one_time: "Pago único" };
+
+/** «S/ 79 al mes» o «S/ 1,500 pago único» */
+export const priceLabel = (cents: number, billing: Billing, cycle = 1) => `${formatPEN(cents)} ${billing === "one_time" ? "pago único" : cycleLabel(cycle)}`;
+
+export function planState(
+  p: { status: "active" | "suspended"; nextDueOn: string; billing?: Billing; paidOffAt?: Date | null },
+  today: string,
+): { tone: PlanTone; label: string; days: number } {
   const days = daysBetween(today, p.nextDueOn);
   if (p.status === "suspended") return { tone: "off", label: "Suspendido", days };
+  // Compra única ya pagada: nunca vence ni genera avisos
+  if (p.billing === "one_time" && p.paidOffAt) return { tone: "ok", label: "Pagado", days };
+  if (p.billing === "one_time") {
+    if (days < 0) return { tone: "overdue", label: `Saldo vencido hace ${-days} ${-days === 1 ? "día" : "días"}`, days };
+    if (days === 0) return { tone: "today", label: "Saldo vence hoy", days };
+    if (days <= SOON_DAYS) return { tone: "soon", label: `Saldo vence en ${days} ${days === 1 ? "día" : "días"}`, days };
+    return { tone: "ok", label: "Saldo pendiente", days };
+  }
   if (days < 0) return { tone: "overdue", label: `Vencido hace ${-days} ${-days === 1 ? "día" : "días"}`, days };
   if (days === 0) return { tone: "today", label: "Vence hoy", days };
   if (days <= SOON_DAYS) return { tone: "soon", label: `Vence en ${days} ${days === 1 ? "día" : "días"}`, days };
@@ -42,11 +59,23 @@ export function planState(p: { status: "active" | "suspended"; nextDueOn: string
 export type NoticeKind = "due_soon" | "due_today" | "overdue" | "paid" | "manual";
 
 /** Texto del aviso (sirve para WhatsApp y para el panel). */
-export function planMessage(kind: NoticeKind, v: { name: string; plan: string; priceCents: number; dueOn: string; cycleMonths?: number }) {
+export function planMessage(kind: NoticeKind, v: { name: string; plan: string; priceCents: number; dueOn: string; cycleMonths?: number; billing?: Billing; balanceCents?: number }) {
   const first = v.name.trim().split(/\s+/)[0];
   const date = formatDate(v.dueOn, { weekday: undefined });
   const amount = formatPEN(v.priceCents);
   const per = `${amount} ${cycleLabel(v.cycleMonths ?? 1)}`;
+  if (v.billing === "one_time") {
+    const saldo = formatPEN(v.balanceCents ?? v.priceCents);
+    switch (kind) {
+      case "due_soon": return `Hola ${first} 👋 El saldo de tu compra del sistema Jarry Style (${v.plan}) es ${saldo} y vence el ${date}.`;
+      case "due_today": return `Hola ${first}, hoy ${date} vence el saldo de tu compra del sistema Jarry Style (${saldo}). Envíanos tu pago por Yape o transferencia.`;
+      case "overdue": return `Hola ${first}, el saldo de tu compra del sistema Jarry Style (${saldo}) venció el ${date}. Regulariza tu pago para evitar la suspensión del panel.`;
+      case "paid": return (v.balanceCents ?? 0) <= 0
+        ? `¡Gracias ${first}! Tu compra del sistema Jarry Style (${v.plan}) quedó pagada por completo. Es tuya, sin mensualidades.`
+        : `¡Gracias ${first}! Registramos tu pago. Saldo pendiente de tu compra: ${saldo} (vence el ${date}).`;
+      default: return `Hola ${first}, te recordamos el saldo de tu compra del sistema Jarry Style: ${saldo}, vence el ${date}.`;
+    }
+  }
   switch (kind) {
     case "due_soon":
       return `Hola ${first} 👋 Tu plan ${v.plan} de Jarry Style (${per}) vence el ${date}. Paga a tiempo para que tu agenda siga activa.`;
