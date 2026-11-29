@@ -44,3 +44,4 @@ data/
 brag-output/work/
 .claude/settings.local.json
 supabase/.temp/
+*.local.sql
