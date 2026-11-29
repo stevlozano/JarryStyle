@@ -96,12 +96,12 @@ export async function getSecurity() {
 
 export async function getDatabase() {
   const tables = ["users", "bookings", "services", "categories", "promotions", "payments", "reminders", "passkeys", "events", "time_off", "claims", "auth_challenges", "plan_catalog", "admin_plans", "plan_payments", "plan_notices", "push_subscriptions", "rate_limits"] as const;
-  const one = async (q: string) => Number((await db.execute<{ n: number }>(sql.raw(q)))[0]?.n ?? 0);
+  const one = async (q: string) => Number((await db.execute<{ n: number }>(sql.raw(q))).rows[0]?.n ?? 0);
   const [counts, clients] = await Promise.all([
     Promise.all(tables.map(async (t) => ({ table: t as string, n: await one(`select count(*)::int as n from ${t}`) }))),
     one("select count(*)::int as n from users where role = 'client'"),
   ]);
-  const [size] = await db.execute<{ bytes: number; version: string }>(sql`select pg_database_size(current_database())::float8 as bytes, current_setting('server_version') as version`);
+  const { rows: [size] } = await db.execute<{ bytes: number; version: string }>(sql`select pg_database_size(current_database())::float8 as bytes, current_setting('server_version') as version`);
   const host = (() => { try { return new URL(process.env.DATABASE_URL ?? "").hostname; } catch { return ""; } })();
   const engine = `Postgres ${size?.version?.split(" ")[0] ?? ""}${host.includes("supabase") ? " · Supabase" : ""}`;
   return { counts, clients, sizeBytes: size ? Number(size.bytes) : null, engine };

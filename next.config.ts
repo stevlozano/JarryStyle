@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  serverExternalPackages: ["postgres", "web-push"],
+  serverExternalPackages: ["pg", "web-push"],
   // Discos NTFS/externos (fuseblk) no avisan los cambios: `npm run dev:poll` revisa los archivos cada segundo
   ...(process.env.NEXT_POLL ? { watchOptions: { pollIntervalMs: 1000 } } : {}),
   images: {

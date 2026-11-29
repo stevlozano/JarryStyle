@@ -27,7 +27,7 @@ export async function GET(req: Request) {
   let database: Record<string, unknown> = { conexion: "sin probar" };
   if (checks.DATABASE_URL === "ok") {
     try {
-      const rows = await db.execute<{ tables: number; users: number | null }>(sql`
+      const { rows } = await db.execute<{ tables: number; users: number | null }>(sql`
         select (select count(*)::int from information_schema.tables where table_schema = 'public') as tables,
                (select count(*)::int from pg_tables where schemaname = 'public' and tablename = 'users') as users`);
       const r = rows[0];

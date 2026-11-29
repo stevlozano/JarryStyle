@@ -9,7 +9,7 @@ import { clearFails, isBlocked, registerFail } from "@/server/auth/rate-limit";
 import type { ActionResult } from "@/lib/action-result";
 import { CLEAN_GROUPS, withRequirements, type CleanGroupId } from "./cleanup";
 
-const count = async (q: string) => Number((await db.execute<{ n: number }>(sql.raw(q)))[0]?.n ?? 0);
+const count = async (q: string) => Number((await db.execute<{ n: number }>(sql.raw(q))).rows[0]?.n ?? 0);
 
 /**
  * Vacía los grupos elegidos sin tocar las cuentas de admin/dev ni las Condiciones.
