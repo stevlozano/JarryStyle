@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { PushCard } from "@/features/push/push-card";
+import { AppShell } from "@/components/layout/app-shell";
+import type { NavItem, NavSection } from "@/components/layout/nav-icons";
+import { requireAdmin } from "@/server/auth/dal";
+import { PlanBanner } from "@/features/plans/components/plan-banner";
+
+export const metadata: Metadata = { title: "Panel del barbero", robots: { index: false, follow: false } };
+
+const sections: NavSection[] = [
+  {
+    title: "Cómo vamos",
+    items: [
+      { href: "/adminbarber", label: "Resumen", icon: "chart", mobile: true },
+      { href: "/adminbarber/ingresos", label: "Ingresos", icon: "wallet", mobile: true },
+    ],
+  },
+  {
+    title: "Mi agenda",
+    items: [
+      { href: "/adminbarber/reservas", label: "Agenda", icon: "calendar", mobile: true },
+      { href: "/adminbarber/clientes", label: "Clientes", icon: "users" },
+    ],
+  },
+  {
+    title: "Mi catálogo",
+    items: [
+      { href: "/adminbarber/catalogo", label: "Cortes y carpetas", icon: "folders", mobile: true },
+      { href: "/adminbarber/promociones", label: "Promociones", icon: "tag" },
+    ],
+  },
+  {
+    title: "Configuración",
+    items: [
+      { href: "/adminbarber/condiciones", label: "Condiciones", icon: "sliders" },
+      { href: "/adminbarber/reclamos", label: "Reclamaciones", icon: "key" },
+    ],
+  },
+];
+const account: NavItem[] = [
+  { href: "/adminbarber/perfil", label: "Mi perfil", icon: "user" },
+  { href: "/adminbarber/seguridad", label: "Seguridad", icon: "shield" },
+];
+
+export default async function AdminLayout({ children }: LayoutProps<"/adminbarber">) {
+  const user = await requireAdmin();
+  return (
+    <AppShell portal="admin" sections={sections} account={account} root="/adminbarber" bellHref="/adminbarber/reservas?r=hoy" user={{ name: user.name, subtitle: "Admin" }}>
+      <PlanBanner userId={user.id} />
+      <PushCard portal="admin" dismissible className="mb-4" />
+      {children}
+    </AppShell>
+  );
+}
