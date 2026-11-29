@@ -4,6 +4,9 @@ import type { NavItem, NavSection } from "@/components/layout/nav-icons";
 import { requireUser } from "@/server/auth/dal";
 import { countUnreadReminders } from "@/features/client/queries";
 
+// Panel privado: siempre por sesión, nunca se pre-genera en el build
+export const dynamic = "force-dynamic";
+
 export default async function ClienteLayout({ children }: LayoutProps<"/cliente">) {
   const user = await requireUser();
   const unread = await countUnreadReminders(user.id);

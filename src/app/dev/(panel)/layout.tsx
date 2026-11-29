@@ -36,6 +36,9 @@ const sections: NavSection[] = [
 ];
 const account: NavItem[] = [{ href: "/dev/cuenta", label: "Mi cuenta", icon: "user" }];
 
+// Panel privado: siempre por sesión, nunca se pre-genera en el build
+export const dynamic = "force-dynamic";
+
 export default async function DevLayout({ children }: LayoutProps<"/dev">) {
   const dev = await requireDev();
   const alerts = await countPlanAlerts();

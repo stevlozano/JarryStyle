@@ -13,8 +13,8 @@ import { getCatalog } from "@/features/catalog/queries";
 import { formatPEN } from "@/lib/money";
 import { photos, serviceImage } from "@/lib/photos";
 
-// Portada estática (rápida en Vercel): se rehace al cambiar el catálogo (revalidatePath) y, por si acaso, cada hora
-export const revalidate = 3600;
+// Se genera en cada visita con el catálogo actual: el build de Vercel no necesita la base de datos
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const { tree, services } = await getCatalog();

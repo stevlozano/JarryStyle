@@ -42,6 +42,9 @@ const account: NavItem[] = [
   { href: "/adminbarber/seguridad", label: "Seguridad", icon: "shield" },
 ];
 
+// Panel privado: siempre por sesión, nunca se pre-genera en el build
+export const dynamic = "force-dynamic";
+
 export default async function AdminLayout({ children }: LayoutProps<"/adminbarber">) {
   const user = await requireAdmin();
   return (
