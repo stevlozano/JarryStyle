@@ -121,6 +121,14 @@ export async function savePromotion(input: Record<string, unknown>): Promise<Act
   return { ok: true, message: "Promoción guardada" };
 }
 
+/** Pausar / activar una promoción con un toque (sin abrir el formulario). */
+export async function togglePromotion(id: string, active: boolean): Promise<ActionResult> {
+  await requireAdmin();
+  await db.update(schema.promotions).set({ active }).where(eq(schema.promotions.id, id));
+  refresh();
+  return { ok: true, message: active ? "Promoción activada" : "Promoción pausada" };
+}
+
 export async function deletePromotion(id: string): Promise<ActionResult> {
   await requireAdmin();
   await db.delete(schema.promotions).where(eq(schema.promotions.id, id));
