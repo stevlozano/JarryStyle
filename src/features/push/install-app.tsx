@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Download, Share } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { APP_KEY, isInstalled, isStandalone, launchedApp } from "./app-launch";
+import { APP_KEY, isInstalled, isStandalone, launchedApp, registerSW } from "./app-launch";
 
 type Portal = "client" | "admin" | "dev";
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -29,7 +29,7 @@ export function InstallApp({ portal, dark = false, className }: { portal: Portal
   useEffect(() => {
     let alive = true;
     // El service worker hace la web instalable (y recibe las notificaciones push)
-    navigator.serviceWorker?.register("/sw.js", { scope: "/" }).catch(() => {});
+    registerSW().catch(() => {});
     const key = APP_KEY[portal];
     const launched = launchedApp();
 

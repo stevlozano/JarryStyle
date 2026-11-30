@@ -6,6 +6,7 @@ import { BellOff, BellRing, Send, Share, X } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/cn";
 import { subscribePush, testPush, unsubscribePush } from "./actions";
+import { registerSW } from "./app-launch";
 
 type Portal = "client" | "admin" | "dev";
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
@@ -27,7 +28,9 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 async function registration() {
-  return (await navigator.serviceWorker.getRegistration("/")) ?? navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  const reg = await registerSW();
+  if (!reg) throw new Error("Service worker desactivado en desarrollo");
+  return reg;
 }
 
 /**
@@ -84,30 +87,49 @@ export function PushCard({ portal, dismissible = false, className }: { portal: P
   if (dismissible && state !== "off" && state !== "ios-install") return null;
 
   return (
-    <div className={cn("sb-card flex flex-wrap items-center gap-3 p-4", className)}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sb-low">
-        {state === "on" ? <BellRing className="size-4" /> : state === "denied" ? <BellOff className="size-4" /> : <BellRing className="size-4" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">
-          {state === "on" ? "Notificaciones activadas" : state === "denied" ? "Notificaciones bloqueadas" : "Activa las notificaciones"}
-        </p>
-        <p className="text-[12px] text-sb-variant">
-          {state === "ios-install" ? <>En iPhone: toca <Share className="inline size-3" /> Compartir → «Agregar a inicio», abre la app desde ahí y actívalas.</>
-            : state === "denied" ? "Las bloqueaste en el navegador. Actívalas en los permisos del sitio (candado junto a la dirección)."
-            : state === "unsupported" ? "Este navegador no admite notificaciones push."
-            : TEXT[portal]}
-        </p>
-      </div>
-      <div className="flex items-center gap-1.5">
-        {state === "off" && <Button size="sm" className="rounded-full" isPending={pending} onPress={enable}><BellRing className="size-3.5" /> Activar</Button>}
-        {state === "on" && (
-          <>
-            <Button size="sm" variant="secondary" className="rounded-full" isPending={pending} onPress={() => start(async () => { notify(await testPush(portal)); })}><Send className="size-3.5" /> Probar</Button>
-            <Button size="sm" variant="ghost" className="rounded-full" isPending={pending} onPress={disable}>Desactivar</Button>
-          </>
+    // Celular: icono + título arriba (la X en la esquina), texto debajo y botones a todo el ancho.
+    // PC (sm+): todo en una sola fila.
+    <div className={cn("sb-card relative p-4", className)}>
+      {dismissible && (
+        <button type="button" aria-label="Ahora no" onClick={dismiss}
+          className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-sb-variant transition-colors hover:bg-sb-low hover:text-sb-on sm:top-1/2 sm:-translate-y-1/2">
+          <X className="size-4" />
+        </button>
+      )}
+      <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4", dismissible && "sm:pr-10")}>
+        <div className={cn("flex min-w-0 flex-1 items-start gap-3", dismissible && "pr-8 sm:pr-0")}>
+          <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", state === "on" ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : state === "denied" ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-sb-low")}>
+            {state === "denied" ? <BellOff className="size-4" /> : <BellRing className="size-4" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold leading-snug">
+              {state === "on" ? "Notificaciones activadas" : state === "denied" ? "Notificaciones bloqueadas" : "Activa las notificaciones"}
+            </p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-sb-variant [text-wrap:pretty]">
+              {state === "ios-install" ? <>En iPhone: toca <Share className="inline size-3.5 align-[-2px]" /> Compartir → «Agregar a inicio», abre la app desde ahí y actívalas.</>
+                : state === "denied" ? "Las bloqueaste en el navegador. Actívalas en los permisos del sitio (candado junto a la dirección)."
+                : state === "unsupported" ? "Este navegador no admite notificaciones push."
+                : TEXT[portal]}
+            </p>
+          </div>
+        </div>
+        {(state === "off" || state === "on") && (
+          <div className={cn("grid gap-2 sm:flex sm:shrink-0", state === "on" ? "grid-cols-2" : "grid-cols-1")}>
+            {state === "off" && (
+              <Button className="h-11 w-full rounded-full sm:h-9 sm:w-auto" isPending={pending} onPress={enable}>
+                <BellRing className="size-4" /> Activar notificaciones
+              </Button>
+            )}
+            {state === "on" && (
+              <>
+                <Button variant="secondary" className="h-11 w-full rounded-full sm:h-9 sm:w-auto" isPending={pending} onPress={() => start(async () => { notify(await testPush(portal)); })}>
+                  <Send className="size-4" /> Probar
+                </Button>
+                <Button variant="ghost" className="h-11 w-full rounded-full sm:h-9 sm:w-auto" isPending={pending} onPress={disable}>Desactivar</Button>
+              </>
+            )}
+          </div>
         )}
-        {dismissible && <Button size="sm" variant="ghost" isIconOnly aria-label="Ahora no" onPress={dismiss}><X className="size-4" /></Button>}
       </div>
     </div>
   );

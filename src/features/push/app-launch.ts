@@ -47,3 +47,19 @@ export async function isInstalled(key: AppKey): Promise<boolean | null> {
     return null;
   }
 }
+
+/**
+ * Registra el service worker (modo sin internet + notificaciones push).
+ * En desarrollo NO se usa: guardaría en caché archivos que cambian con cada edición y verías código viejo.
+ * Para probar push/offline en desarrollo: NEXT_PUBLIC_SW_DEV=1.
+ */
+export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
+  if (!("serviceWorker" in navigator)) return null;
+  const devMode = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_SW_DEV !== "1";
+  if (devMode) {
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if ("caches" in window) for (const k of await caches.keys()) if (k.startsWith("jarry-")) await caches.delete(k);
+    return null;
+  }
+  return (await navigator.serviceWorker.getRegistration("/")) ?? navigator.serviceWorker.register("/sw.js", { scope: "/" });
+}
