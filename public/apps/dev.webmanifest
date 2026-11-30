@@ -3,7 +3,7 @@
   "name": "Jarry Dev",
   "short_name": "Jarry Dev",
   "description": "Consola de la plataforma: admins, planes y base de datos",
-  "start_url": "/dev",
+  "start_url": "/dev?app=dev",
   "scope": "/dev",
   "background_color": "#111827",
   "theme_color": "#111827",
@@ -47,5 +47,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jarrystyle.vercel.app/apps/dev.webmanifest"
+    }
+  ],
+  "prefer_related_applications": false
 }

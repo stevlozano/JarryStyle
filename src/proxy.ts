@@ -16,6 +16,14 @@ async function portalOf(token: string | undefined): Promise<{ portal?: string; r
   }
 }
 
+/** Redirección que conserva la marca «?app=» con la que se abrió la app instalada (cliente, barbero o dev). */
+function go(path: string, req: NextRequest) {
+  const url = new URL(path, req.url);
+  const app = req.nextUrl.searchParams.get("app");
+  if (app) url.searchParams.set("app", app);
+  return NextResponse.redirect(url);
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -23,9 +31,9 @@ export async function proxy(req: NextRequest) {
     const s = await portalOf(req.cookies.get("js_admin")?.value);
     const isAdmin = s?.portal === "admin" && s.role === "admin";
     if (pathname === "/adminbarber/ingresar") {
-      return isAdmin ? NextResponse.redirect(new URL("/adminbarber", req.url)) : NextResponse.next();
+      return isAdmin ? go("/adminbarber", req) : NextResponse.next();
     }
-    if (!isAdmin) return NextResponse.redirect(new URL("/adminbarber/ingresar", req.url));
+    if (!isAdmin) return go("/adminbarber/ingresar", req);
     const res = NextResponse.next();
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     return res;
@@ -34,8 +42,8 @@ export async function proxy(req: NextRequest) {
   if (pathname.startsWith("/dev")) {
     const s = await portalOf(req.cookies.get("js_dev")?.value);
     const isDev = s?.portal === "dev" && s.role === "dev";
-    if (pathname === "/dev/ingresar") return isDev ? NextResponse.redirect(new URL("/dev", req.url)) : NextResponse.next();
-    if (!isDev) return NextResponse.redirect(new URL("/dev/ingresar", req.url));
+    if (pathname === "/dev/ingresar") return isDev ? go("/dev", req) : NextResponse.next();
+    if (!isDev) return go("/dev/ingresar", req);
     const res = NextResponse.next();
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     return res;
@@ -45,6 +53,8 @@ export async function proxy(req: NextRequest) {
   if (!(s?.portal === "client" && s.role === "client")) {
     const url = new URL("/ingresar", req.url);
     url.searchParams.set("next", pathname);
+    const app = req.nextUrl.searchParams.get("app");
+    if (app) url.searchParams.set("app", app);
     return NextResponse.redirect(url);
   }
   return NextResponse.next();

@@ -3,7 +3,7 @@
   "name": "Jarry Barbero",
   "short_name": "Barbero",
   "description": "Agenda, cobros y clientes del barbero",
-  "start_url": "/adminbarber",
+  "start_url": "/adminbarber?app=admin",
   "scope": "/adminbarber",
   "background_color": "#0a0a0a",
   "theme_color": "#0a0a0a",
@@ -47,5 +47,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jarrystyle.vercel.app/apps/admin.webmanifest"
+    }
+  ],
+  "prefer_related_applications": false
 }

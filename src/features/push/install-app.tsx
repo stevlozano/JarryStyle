@@ -3,41 +3,59 @@
 import { useEffect, useState } from "react";
 import { Check, Download, Share } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { APP_KEY, isInstalled, isStandalone, launchedApp } from "./app-launch";
 
 type Portal = "client" | "admin" | "dev";
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 const NAME: Record<Portal, string> = { client: "Jarry Style", admin: "Jarry Barbero", dev: "Jarry Dev" };
-const flag = (p: Portal) => `js-installed-${p}`;
+// Una marca por app: tener instalada la de clientes no cuenta para la del barbero (ni al revés)
+// (v2: se ignoran las marcas antiguas, que podían mezclar apps)
+const flag = (p: Portal) => `js-app-installed-v2-${APP_KEY[p]}`;
 const remember = (p: Portal) => { try { localStorage.setItem(flag(p), "1"); } catch { /* sin almacenamiento */ } };
+const forget = (p: Portal) => { try { localStorage.removeItem(flag(p)); } catch { /* sin almacenamiento */ } };
 const known = (p: Portal) => { try { return localStorage.getItem(flag(p)) === "1"; } catch { return false; } };
 
 /**
- * «Instalar app»: cada sección (clientes, barbero, dev) se instala como una app aparte.
- * Detecta si ya está instalada y entonces no vuelve a pedirlo:
- * - abierta como app (pantalla completa) → lo recuerda en este dispositivo;
- * - evento «appinstalled» del navegador → lo recuerda;
- * - Chrome/Edge no ofrecen instalar lo que ya está instalado → el botón no aparece;
- * - iPhone no avisa: botón «Ya la instalé» para no volver a mostrarlo.
+ * «Instalar app»: clientes, barbero y dev son tres apps separadas y cada una sabe si ELLA está instalada:
+ * - dentro de una app instalada: solo cuenta si es esta app (marca «?app=» con la que se abrió);
+ * - en el navegador: se pregunta por esta app en concreto (getInstalledRelatedApps);
+ * - iPhone no lo informa: botón «Ya la instalé», guardado solo para esta app.
  */
 export function InstallApp({ portal, dark = false, className }: { portal: Portal; dark?: boolean; className?: string }) {
   const [prompt, setPrompt] = useState<PromptEvent | null>(null);
   const [mode, setMode] = useState<"hidden" | "prompt" | "ios">("hidden");
 
   useEffect(() => {
+    let alive = true;
     // El service worker hace la web instalable (y recibe las notificaciones push)
     navigator.serviceWorker?.register("/sw.js", { scope: "/" }).catch(() => {});
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (standalone) { remember(portal); return; } // estamos dentro de la app instalada
-    if (known(portal)) return;
-    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- detección única del dispositivo en el cliente
-    if (ios) setMode("ios");
-    const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as PromptEvent); setMode("prompt"); };
+    const key = APP_KEY[portal];
+    const launched = launchedApp();
+
+    if (isStandalone()) {
+      // Estamos dentro de una app: si es esta misma, queda registrada como instalada.
+      // Si es otra (p. ej. la de clientes mostrando el login del barbero), no se marca nada.
+      if (launched === key) remember(portal);
+      return; // desde dentro de una app no se puede instalar otra: no mostramos el botón
+    }
+
+    const onPrompt = (e: Event) => { e.preventDefault(); if (!alive) return; setPrompt(e as PromptEvent); setMode("prompt"); };
     const onInstalled = () => { remember(portal); setMode("hidden"); };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); };
+
+    (async () => {
+      const installed = await isInstalled(key);
+      if (!alive) return;
+      if (installed === true) { remember(portal); setMode("hidden"); return; }
+      if (installed === false) forget(portal); // la desinstalaron: se puede volver a ofrecer
+      if (installed === null && known(portal)) return; // navegador sin consulta: confiamos en lo recordado
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (ios) setMode("ios");
+    })();
+
+    return () => { alive = false; window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); };
   }, [portal]);
 
   if (mode === "hidden") return null;
@@ -67,4 +85,10 @@ export function InstallApp({ portal, dark = false, className }: { portal: Portal
       <Download className="size-4" /> Instalar app {NAME[portal]}
     </button>
   );
+}
+
+/** En el layout raíz: guarda con qué app (cliente, barbero o dev) se abrió esta ventana, sea cual sea la pantalla. */
+export function AppLaunchMarker() {
+  useEffect(() => { launchedApp(); }, []);
+  return null;
 }

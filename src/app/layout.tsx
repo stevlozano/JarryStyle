@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Instrument_Serif } from "next/font/google";
 import { Toaster } from "@/components/ui/toaster";
 import { Tracker } from "@/components/telemetry/tracker";
+import { AppLaunchMarker } from "@/features/push/install-app";
 import "./globals.css";
 
 const sans = DM_Sans({ variable: "--font-sans-app", subsets: ["latin"], fallback: ["system-ui", "Helvetica Neue", "Arial", "sans-serif"] });
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Toaster />
         <Tracker />
+        <AppLaunchMarker />
       </body>
     </html>
   );

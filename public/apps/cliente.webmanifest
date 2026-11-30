@@ -3,7 +3,7 @@
   "name": "Jarry Style",
   "short_name": "Jarry",
   "description": "Reserva tu corte, tus citas y recordatorios",
-  "start_url": "/cliente",
+  "start_url": "/cliente?app=cliente",
   "scope": "/",
   "background_color": "#0a0a0a",
   "theme_color": "#0a0a0a",
@@ -47,5 +47,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jarrystyle.vercel.app/apps/cliente.webmanifest"
+    }
+  ],
+  "prefer_related_applications": false
 }
