@@ -189,12 +189,12 @@ function CouponSheet({ p, status, today, target, pending, onClose, onToggle, onE
     <Modal.Backdrop isOpen onOpenChange={(v) => !v && onClose()}>
       <Modal.Container placement="center" className="p-4">
         <Modal.Dialog className="w-[calc(100vw-2rem)] max-w-md rounded-[36px] p-0 shadow-2xl">
-          <Modal.CloseTrigger className="z-10 bg-white/15 text-white hover:bg-white/25 dark:bg-black/10 dark:text-black" />
+          <Modal.CloseTrigger className="z-10 bg-white/15 text-white hover:bg-white/25" />
           {/* Parte superior del ticket */}
-          <div className="relative overflow-hidden rounded-t-[36px] bg-gradient-to-br from-neutral-950 via-neutral-800 to-neutral-600 px-6 pb-7 pt-7 text-white dark:from-white dark:via-neutral-200 dark:to-neutral-400 dark:text-black">
-            <span aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-white/10 dark:bg-black/5" />
-            <span aria-hidden className="absolute -bottom-16 right-16 size-32 rounded-full bg-white/5 dark:bg-black/5" />
-            <span className="relative inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold dark:bg-black/10">
+          <div className="relative overflow-hidden rounded-t-[36px] bg-gradient-to-br from-neutral-950 via-neutral-800 to-neutral-600 px-6 pb-7 pt-7 text-white dark:from-neutral-700 dark:via-neutral-800 dark:to-neutral-900">
+            <span aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-white/10" />
+            <span aria-hidden className="absolute -bottom-16 right-16 size-32 rounded-full bg-white/5" />
+            <span className="relative inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
               <span className="relative flex size-2">
                 {status === "live" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-70" />}
                 <span className={cn("relative size-2 rounded-full", st.dot)} />
@@ -202,7 +202,7 @@ function CouponSheet({ p, status, today, target, pending, onClose, onToggle, onE
               {st.label}
             </span>
             <p className="relative mt-4 font-display text-6xl leading-none tracking-tight">{valueLabel(p)}<span className="ml-2 align-middle font-sans text-base font-medium opacity-70">de descuento</span></p>
-            <Modal.Heading className="relative mt-3 text-xl font-semibold leading-tight text-white dark:text-black">{p.title}</Modal.Heading>
+            <Modal.Heading className="relative mt-3 text-xl font-semibold leading-tight text-white">{p.title}</Modal.Heading>
             <p className="relative mt-1 flex items-center gap-1.5 text-sm opacity-75"><Tag className="size-3.5" /> {target ?? "Todo el catálogo"}</p>
           </div>
           {/* Perforación con muescas a los lados */}
