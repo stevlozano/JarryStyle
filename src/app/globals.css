@@ -389,3 +389,12 @@ html { scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; 
 
 /* Las celdas de una cuadrícula nunca empujan la página más allá de la pantalla */
 .grid > * { min-width: 0; }
+
+/* ── Celular: nada se sale de su tarjeta ──
+   Los campos de hora/fecha nativos (Android/iOS) traen un ancho mínimo propio y los elementos de una grilla
+   no se encogen por defecto: en dos columnas desbordaban (p. ej. Apertura/Cierre en Condiciones). */
+input[type="time"], input[type="date"], input[type="datetime-local"], input[type="month"] {
+  min-width: 0; max-width: 100%; width: 100%; -webkit-appearance: none; appearance: none;
+}
+input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.grid > *, .text-field, .input, .select, .select__trigger { min-width: 0; }
