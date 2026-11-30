@@ -14,8 +14,8 @@ export function FormModal({ open, onOpenChange, title, children, onSubmit, pendi
 }) {
   return (
     <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
-      <Modal.Container placement="auto">
-        <Modal.Dialog className="w-full max-sm:mx-0 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none sm:max-w-lg">
+      <Modal.Container placement="center" className="p-4">
+        <Modal.Dialog className="w-[calc(100vw-2rem)] max-w-lg rounded-3xl shadow-2xl">
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>{title}</Modal.Heading>
@@ -26,8 +26,8 @@ export function FormModal({ open, onOpenChange, title, children, onSubmit, pendi
               onSubmit();
             }}
           >
-            <Modal.Body className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto overscroll-contain">{children}</Modal.Body>
-            <Modal.Footer className="pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <Modal.Body className="flex max-h-[65dvh] flex-col gap-4 overflow-y-auto overscroll-contain">{children}</Modal.Body>
+            <Modal.Footer>
               <Button variant="secondary" slot="close">Cancelar</Button>
               <Button type="submit" isPending={pending}>{submitLabel}</Button>
             </Modal.Footer>
