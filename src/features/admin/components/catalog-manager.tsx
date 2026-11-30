@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Button, Chip, Input, Label, Switch, TextArea, TextField } from "@heroui/react";
-import { Clock, Folder, FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Folder, FolderOpen, FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteCategory, deleteService, saveCategory, saveService } from "../actions";
 import { FormModal } from "@/components/ui/form-modal";
+import { DetailList, DetailSheet } from "@/components/ui/detail-sheet";
 import { SelectField } from "@/components/ui/select-field";
 import { formatPEN } from "@/lib/money";
 import { notify } from "@/lib/notify";
@@ -19,6 +20,19 @@ export function CatalogManager({ categories, services }: { categories: Cat[]; se
   const [pending, start] = useTransition();
   const [catForm, setCatForm] = useState<{ open: boolean; id?: string; name: string; parentId: string }>({ open: false, name: "", parentId: "none" });
   const [svcForm, setSvcForm] = useState<{ open: boolean } & typeof emptySvc>({ open: false, ...emptySvc });
+  // Carpetas abiertas (acordeón): se recuerdan en este equipo
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const [detail, setDetail] = useState<Svc | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- se lee una vez lo recordado en el navegador
+    try { setOpenIds(new Set(JSON.parse(localStorage.getItem("js-catalog-open") ?? "[]"))); } catch { /* sin almacenamiento */ }
+  }, []);
+  const toggle = (id: string) => setOpenIds((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    try { localStorage.setItem("js-catalog-open", JSON.stringify([...next])); } catch { /* sin almacenamiento */ }
+    return next;
+  });
 
   const pathOf = useMemo(() => {
     const byId = new Map(categories.map((c) => [c.id, c]));
@@ -39,34 +53,53 @@ export function CatalogManager({ categories, services }: { categories: Cat[]; se
         : { open: true, ...emptySvc, categoryId: categoryId ?? "none" },
     );
 
+  const countIn = (id: string): number => services.filter((x) => x.categoryId === id).length + categories.filter((c) => c.parentId === id).reduce((a, c) => a + countIn(c.id), 0);
+
   const renderFolder = (cat: Cat, depth: number): React.ReactNode => {
     const children = categories.filter((c) => c.parentId === cat.id);
     const svcs = services.filter((s) => s.categoryId === cat.id);
+    const isOpen = openIds.has(cat.id);
+    const total = countIn(cat.id);
     return (
-      <div key={cat.id} className={depth === 0 ? "sb-card p-4 sm:p-6" : "mt-4 rounded-[1.75rem] bg-sb-low p-3.5 sm:p-5"}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-          <span className={cn("grid size-10 shrink-0 place-items-center rounded-2xl", depth === 0 ? "bg-sb-container" : "bg-sb-surface shadow-[var(--sb-shadow-card)]")}>
-            <Folder className="size-[18px]" />
+      <div key={cat.id} className={cn(depth > 0 && "mt-2.5")}>
+        {/* Cabecera de la carpeta: tocar abre/cierra (acordeón) */}
+        <button type="button" onClick={() => toggle(cat.id)} aria-expanded={isOpen} style={{ borderRadius: 56 }}
+          className={cn("flex w-full items-center gap-3 py-3 pl-3 pr-4 text-left outline-none transition-transform focus-visible:ring-2 focus-visible:ring-sb-primary active:scale-[0.99]",
+            depth === 0 ? "sb-card" : "bg-sb-low")}>
+          <span className={cn("grid size-10 shrink-0 place-items-center rounded-full transition-colors", isOpen ? "bg-sb-primary text-sb-on-primary" : depth === 0 ? "bg-sb-container" : "bg-sb-surface")}>
+            {isOpen ? <FolderOpen className="size-[18px]" /> : <Folder className="size-[18px]" />}
           </span>
-          <div className="min-w-[9rem] flex-1">
-            <h3 className="truncate text-[15px] font-semibold leading-tight">{cat.name}</h3>
-            <p className="mt-0.5 text-xs text-muted">
-              {svcs.length} {svcs.length === 1 ? "servicio" : "servicios"}{children.length > 0 && ` · ${children.length} ${children.length === 1 ? "subcarpeta" : "subcarpetas"}`}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-1">
-            <Button size="sm" variant="ghost" isIconOnly aria-label="Nueva subcarpeta" onPress={() => setCatForm({ open: true, name: "", parentId: cat.id })}><FolderPlus className="size-4" /></Button>
-            <Button size="sm" variant="ghost" isIconOnly aria-label="Renombrar carpeta" onPress={() => setCatForm({ open: true, id: cat.id, name: cat.name, parentId: cat.parentId ?? "none" })}><Pencil className="size-4" /></Button>
-            <Button size="sm" variant="ghost" isIconOnly aria-label="Eliminar carpeta"
-              onPress={() => { if (confirm(`¿Eliminar la carpeta "${cat.name}" y sus subcarpetas? Los servicios quedarán sin carpeta.`)) start(async () => { notify(await deleteCategory(cat.id)); }); }}>
-              <Trash2 className="size-4" />
-            </Button>
-            <Button size="sm" className="ml-1 rounded-full" onPress={() => openSvc(undefined, cat.id)}><Plus className="size-4" /> Servicio</Button>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold leading-tight">{cat.name}</span>
+            <span className="mt-0.5 block truncate text-xs text-sb-variant">
+              {total} {total === 1 ? "servicio" : "servicios"}{children.length > 0 && ` · ${children.length} ${children.length === 1 ? "subcarpeta" : "subcarpetas"}`}
+            </span>
+          </span>
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sb-low">
+            <ChevronDown className={cn("size-4 text-sb-variant transition-transform duration-300", isOpen && "rotate-180")} />
+          </span>
+        </button>
+
+        {/* Contenido: se despliega con animación suave (grid 0fr → 1fr) */}
+        <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} aria-hidden={!isOpen}>
+          <div className="min-h-0 overflow-hidden">
+            <div className={cn("pt-2.5", depth === 0 ? "pl-3 sm:pl-5" : "pl-3")} inert={!isOpen}>
+              <div className="flex flex-wrap items-center gap-1.5 pb-2">
+                <Button size="sm" className="rounded-full" onPress={() => openSvc(undefined, cat.id)}><Plus className="size-4" /> Servicio</Button>
+                <Button size="sm" variant="secondary" className="rounded-full" onPress={() => setCatForm({ open: true, name: "", parentId: cat.id })}><FolderPlus className="size-4" /> Subcarpeta</Button>
+                <Button size="sm" variant="ghost" isIconOnly aria-label="Renombrar carpeta" onPress={() => setCatForm({ open: true, id: cat.id, name: cat.name, parentId: cat.parentId ?? "none" })}><Pencil className="size-4" /></Button>
+                <Button size="sm" variant="danger-soft" isIconOnly aria-label="Eliminar carpeta"
+                  onPress={() => { if (confirm(`¿Eliminar la carpeta "${cat.name}" y sus subcarpetas? Los servicios quedarán sin carpeta.`)) start(async () => { notify(await deleteCategory(cat.id)); }); }}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+              {svcs.length > 0 && <ul className="grid gap-2">{svcs.map((s) => <ServiceRow key={s.id} s={s} onOpen={() => setDetail(s)} />)}</ul>}
+              {svcs.length === 0 && children.length === 0 && <p className="rounded-[28px] border border-dashed border-sb-line px-5 py-4 text-sm text-sb-variant">Carpeta vacía. Agrega un servicio o una subcarpeta.</p>}
+              {children.map((c) => renderFolder(c, depth + 1))}
+              <div className="h-1" />
+            </div>
           </div>
         </div>
-        {svcs.length > 0 && <ul className="mt-5 grid gap-2.5">{svcs.map((s) => <ServiceRow key={s.id} s={s} nested={depth > 0} onEdit={() => openSvc(s)} onDelete={() => start(async () => { notify(await deleteService(s.id)); })} />)}</ul>}
-        {svcs.length === 0 && children.length === 0 && <p className="mt-5 rounded-2xl border border-dashed border-sb-line px-5 py-4 text-sm text-muted">Carpeta vacía. Agrega un servicio o una subcarpeta.</p>}
-        {children.map((c) => renderFolder(c, depth + 1))}
       </div>
     );
   };
@@ -80,15 +113,47 @@ export function CatalogManager({ categories, services }: { categories: Cat[]; se
         <Button className="rounded-full" onPress={() => setCatForm({ open: true, name: "", parentId: "none" })}><FolderPlus className="size-4" /> Nueva carpeta</Button>
         <Button variant="secondary" className="rounded-full" onPress={() => openSvc()}><Plus className="size-4" /> Nuevo servicio</Button>
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-3 xl:grid-cols-2">
         {roots.map((c) => renderFolder(c, 0))}
         {loose.length > 0 && (
-          <div className="rounded-[2rem] border border-dashed border-border p-5 sm:p-6">
-            <h3 className="font-semibold text-muted">Sin carpeta</h3>
-            <ul className="mt-5 grid gap-2.5">{loose.map((s) => <ServiceRow key={s.id} s={s} onEdit={() => openSvc(s)} onDelete={() => start(async () => { notify(await deleteService(s.id)); })} />)}</ul>
+          <div>
+            <button type="button" onClick={() => toggle("__loose")} aria-expanded={openIds.has("__loose")} style={{ borderRadius: 56 }}
+              className="flex w-full items-center gap-3 border border-dashed border-sb-line py-3 pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-sb-primary">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sb-low"><Folder className="size-[18px] text-sb-variant" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-sb-variant">Sin carpeta</span>
+                <span className="block text-xs text-sb-variant">{loose.length} {loose.length === 1 ? "servicio" : "servicios"}</span>
+              </span>
+              <span className="grid size-8 place-items-center rounded-full bg-sb-low"><ChevronDown className={cn("size-4 text-sb-variant transition-transform duration-300", openIds.has("__loose") && "rotate-180")} /></span>
+            </button>
+            <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", openIds.has("__loose") ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+              <div className="min-h-0 overflow-hidden">
+                <ul className="grid gap-2 pl-3 pt-2.5 sm:pl-5" inert={!openIds.has("__loose")}>{loose.map((s) => <ServiceRow key={s.id} s={s} onOpen={() => setDetail(s)} />)}</ul>
+              </div>
+            </div>
           </div>
         )}
       </div>
+
+      {/* Detalle del servicio (modal flotante, igual que Clientes) */}
+      <DetailSheet open={!!detail} onOpenChange={(v) => !v && setDetail(null)} title={detail?.name} subtitle={detail ? pathOf(detail.categoryId ?? "") || "Sin carpeta" : undefined}
+        footer={detail && (
+          <>
+            <Button className="flex-1 rounded-full" onPress={() => { const s = detail; setDetail(null); openSvc(s); }}><Pencil className="size-4" /> Editar</Button>
+            <Button variant="danger-soft" className="flex-1 rounded-full" isPending={pending}
+              onPress={() => { const s = detail; if (confirm(`¿Eliminar "${s.name}"?`)) start(async () => { if (notify(await deleteService(s.id))) setDetail(null); }); }}>
+              <Trash2 className="size-4" /> Eliminar
+            </Button>
+          </>
+        )}>
+        {detail && <DetailList items={[
+          { label: "Precio", value: <span className="font-semibold tabular-nums">{formatPEN(detail.priceCents)}</span> },
+          { label: "Duración", value: `${detail.durationMin} min` },
+          { label: "Carpeta", value: pathOf(detail.categoryId ?? "") || "Sin carpeta" },
+          { label: "Estado", value: detail.active ? "Visible para reservar" : <Chip size="sm" variant="soft">Oculto</Chip> },
+          ...(detail.description ? [{ label: "Descripción", value: detail.description }] : []),
+        ]} />}
+      </DetailSheet>
 
       <FormModal
         open={catForm.open}
@@ -142,20 +207,21 @@ export function CatalogManager({ categories, services }: { categories: Cat[]; se
   );
 }
 
-function ServiceRow({ s, onEdit, onDelete, nested }: { s: Svc; onEdit: () => void; onDelete: () => void; nested?: boolean }) {
+/** Servicio como tarjeta píldora (como en Clientes): tocar abre su detalle con Editar / Eliminar. */
+function ServiceRow({ s, onOpen }: { s: Svc; onOpen: () => void }) {
   return (
-    <li className={cn("group flex items-center gap-3 rounded-[1.25rem] py-3.5 pl-4 pr-1.5 transition-shadow sm:gap-4 sm:py-4 sm:pl-5 sm:pr-3", nested ? "bg-sb-surface shadow-[var(--sb-shadow-card)]" : "bg-sb-low hover:shadow-[var(--sb-shadow-card)]")}>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 truncate text-[15px] font-medium leading-tight">
-          <span className="truncate">{s.name}</span> {!s.active && <Chip size="sm" variant="soft">Oculto</Chip>}
-        </p>
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted"><Clock className="size-3.5" /> {s.durationMin} min</p>
-      </div>
-      <span className="shrink-0 text-[15px] font-semibold tabular-nums sm:pl-2">{formatPEN(s.priceCents)}</span>
-      <div className="flex shrink-0 items-center pl-1 sm:gap-0.5 sm:pl-2">
-        <Button size="sm" variant="ghost" isIconOnly aria-label={`Editar ${s.name}`} onPress={onEdit}><Pencil className="size-4" /></Button>
-        <Button size="sm" variant="ghost" isIconOnly aria-label={`Eliminar ${s.name}`} onPress={() => { if (confirm(`¿Eliminar "${s.name}"?`)) onDelete(); }}><Trash2 className="size-4" /></Button>
-      </div>
+    <li>
+      <button type="button" onClick={onOpen} style={{ borderRadius: 56 }}
+        className="sb-card flex w-full items-center gap-3 py-3 pl-5 pr-3 text-left outline-none transition-transform focus-visible:ring-2 focus-visible:ring-sb-primary active:scale-[0.98]">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-[15px] font-medium leading-tight">
+            <span className="truncate">{s.name}</span> {!s.active && <Chip size="sm" variant="soft">Oculto</Chip>}
+          </span>
+          <span className="mt-1 flex items-center gap-1.5 text-xs text-sb-variant"><Clock className="size-3.5" /> {s.durationMin} min</span>
+        </span>
+        <span className="shrink-0 text-[15px] font-semibold tabular-nums">{formatPEN(s.priceCents)}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sb-low"><ChevronRight className="size-4 text-sb-variant" /></span>
+      </button>
     </li>
   );
 }
