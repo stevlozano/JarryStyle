@@ -1,5 +1,4 @@
 import { PageHeader } from "@/components/ui/page-header";
-import { Card } from "@/components/ui/sb";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { getUsers } from "@/features/dev/queries";
 import { ago, fmtTime } from "@/features/dev/format";
@@ -15,8 +14,7 @@ export default async function DevUsers() {
   return (
     <>
       <PageHeader title="Usuarios" description={`${users.length} cuentas en la plataforma: clientes, administrador y desarrollador.`} />
-      <Card className="overflow-hidden">
-        <ResponsiveTable
+      <ResponsiveTable
           minWidth={760}
           empty="Aún no hay usuarios."
           columns={[
@@ -43,7 +41,6 @@ export default async function DevUsers() {
             },
           }))}
         />
-      </Card>
     </>
   );
 }

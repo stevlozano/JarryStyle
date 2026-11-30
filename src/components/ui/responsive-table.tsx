@@ -34,11 +34,12 @@ export function ResponsiveTable({ columns, rows, empty = "Sin datos.", breakpoin
   const showTable = breakpoint === "lg" ? "hidden lg:block" : "hidden md:block";
   const showCards = breakpoint === "lg" ? "lg:hidden" : "md:hidden";
 
-  if (rows.length === 0) return <p className="p-6 text-center text-sm text-sb-variant">{empty}</p>;
+  if (rows.length === 0) return <p className="sb-card p-6 text-center text-sm text-sb-variant">{empty}</p>;
 
   return (
     <>
-      <div className={cn(showTable, "overflow-x-auto")}>
+      {/* PC: tabla dentro de una tarjeta */}
+      <div className={cn(showTable, "sb-card overflow-x-auto")}>
         <table className="w-full text-left text-sm" style={minWidth ? { minWidth } : undefined}>
           <thead>
             <tr className="text-[10px] uppercase tracking-wider text-sb-variant/70">
@@ -59,17 +60,18 @@ export function ResponsiveTable({ columns, rows, empty = "Sin datos.", breakpoin
         </table>
       </div>
 
-      <ul className={cn(showCards, "flex flex-col gap-1.5 p-2")}>
+      {/* Celular: cada fila es su propia tarjeta en forma de píldora (bordes de 56 px) */}
+      <ul className={cn(showCards, "flex flex-col gap-2.5")}>
         {rows.map((r) => (
           <li key={r.id}>
-            <button type="button" onClick={() => setOpenId(r.id)}
-              className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-sb-low active:scale-[0.99] active:bg-sb-low">
+            <button type="button" onClick={() => setOpenId(r.id)} style={{ borderRadius: 56 }}
+              className="sb-card flex w-full items-center gap-3 py-3.5 pl-6 pr-4 text-left outline-none transition-transform focus-visible:ring-2 focus-visible:ring-sb-primary active:scale-[0.98]">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{r.title}</div>
                 {r.subtitle && <div className="mt-0.5 truncate text-xs text-sb-variant">{r.subtitle}</div>}
               </div>
               {r.aside && <div className="shrink-0 text-right text-xs">{r.aside}</div>}
-              <ChevronRight className="size-4 shrink-0 text-sb-variant/60" />
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sb-low"><ChevronRight className="size-4 text-sb-variant" /></span>
             </button>
           </li>
         ))}

@@ -1,5 +1,4 @@
 import { PageHeader } from "@/components/ui/page-header";
-import { Card } from "@/components/ui/sb";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { listClients } from "@/features/admin/queries";
 import { formatDate } from "@/lib/time";
@@ -10,8 +9,7 @@ export default async function AdminClientes() {
   return (
     <>
       <PageHeader title="Clientes" description={`${clients.length} clientes registrados`} />
-      <Card className="overflow-hidden">
-        <ResponsiveTable
+      <ResponsiveTable
           minWidth={640}
           empty="Aún no hay clientes registrados."
           columns={[
@@ -41,7 +39,6 @@ export default async function AdminClientes() {
             },
           }))}
         />
-      </Card>
     </>
   );
 }

@@ -17,7 +17,7 @@ export function DetailSheet({ open, onOpenChange, title, subtitle, children, foo
   return (
     <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
       <Modal.Container placement="center" className="p-4">
-        <Modal.Dialog className="w-[calc(100vw-2rem)] max-w-lg rounded-3xl shadow-2xl">
+        <Modal.Dialog className="w-[calc(100vw-2rem)] max-w-lg rounded-[36px] shadow-2xl">
           <Modal.CloseTrigger />
           <Modal.Header className="pr-10">
             <Modal.Heading className="min-w-0">

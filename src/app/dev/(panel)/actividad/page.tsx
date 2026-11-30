@@ -1,5 +1,4 @@
 import { PageHeader } from "@/components/ui/page-header";
-import { Card } from "@/components/ui/sb";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { AutoRefresh } from "@/features/dev/components/auto-refresh";
 import { getActivity } from "@/features/dev/queries";
@@ -11,8 +10,7 @@ export default async function DevActivity() {
   return (
     <>
       <PageHeader title="Actividad" description="Las últimas 200 interacciones: pantallas vistas, ingresos, intentos fallidos y eventos del video." action={<AutoRefresh seconds={20} />} />
-      <Card className="overflow-hidden">
-        <ResponsiveTable
+      <ResponsiveTable
           minWidth={720}
           empty="Aún no hay actividad."
           columns={[
@@ -45,7 +43,6 @@ export default async function DevActivity() {
             };
           })}
         />
-      </Card>
     </>
   );
 }
