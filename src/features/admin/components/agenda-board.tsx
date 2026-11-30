@@ -11,6 +11,7 @@ import { setBookingStatus } from "../actions";
 import { chargeOrQueue } from "@/features/offline/offline-actions";
 import type { AgendaRow, Phase } from "../agenda";
 import { StatGrid } from "@/components/ui/sb";
+import { DetailList, DetailSheet } from "@/components/ui/detail-sheet";
 import { formatPEN } from "@/lib/money";
 import { formatDate, minToLabel } from "@/lib/time";
 import { notify } from "@/lib/notify";
@@ -312,26 +313,62 @@ function TableRow({ r, i }: { r: AgendaRow; i: number }) {
 
 function MobileCard({ r }: { r: AgendaRow }) {
   const { pending, charge, status } = useRowActions(r);
+  const [open, setOpen] = useState(false);
+  // Tocar la tarjeta abre el detalle; los botones de dentro (cobrar, menú, WhatsApp) siguen funcionando solos
+  const onCardClick = (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest("button, a, [role='menu'], [role='menuitem']")) setOpen(true); };
+  const act = (s: "completed" | "no_show" | "cancelled" | "confirmed") => { status(s); setOpen(false); };
+  const btn = "flex-1 rounded-full px-3 py-2.5 text-center text-xs font-semibold";
   return (
-    <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: pending ? 0.5 : 1, y: 0 }} transition={{ duration: 0.3, ease }}
-      className={cn("sb-card p-4", r.phase === "now" && "ring-2 ring-sb-primary")}>
-      <div className="flex items-start gap-3">
-        <div className="w-[4.75rem] shrink-0">
-          <p className="whitespace-nowrap font-semibold tabular-nums">{minToLabel(r.startMin)}</p>
-          <p className="text-xs text-sb-variant tabular-nums">{r.endMin - r.startMin} min</p>
+    <>
+      <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: pending ? 0.5 : 1, y: 0 }} transition={{ duration: 0.3, ease }}
+        onClick={onCardClick} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setOpen(true); }}
+        aria-label={`Ver detalle: ${r.clientName}, ${minToLabel(r.startMin)}`}
+        className={cn("sb-card cursor-pointer p-4 transition-transform active:scale-[0.99]", r.phase === "now" && "ring-2 ring-sb-primary")}>
+        <div className="flex items-start gap-3">
+          <div className="w-[4.75rem] shrink-0">
+            <p className="whitespace-nowrap font-semibold tabular-nums">{minToLabel(r.startMin)}</p>
+            <p className="text-xs text-sb-variant tabular-nums">{r.endMin - r.startMin} min</p>
+          </div>
+          <div className="min-w-0 flex-1"><ClientCell r={r} /></div>
+          <MoreMenu r={r} onStatus={status} />
         </div>
-        <div className="min-w-0 flex-1"><ClientCell r={r} /></div>
-        <MoreMenu r={r} onStatus={status} />
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-sb-low px-3.5 py-2.5 text-sm">
-        <span className="min-w-0 truncate font-medium">{r.service}</span>
-        <span className="shrink-0 font-semibold tabular-nums">{formatPEN(r.totalCents)}</span>
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <PhaseChip phase={r.phase} />
-        {r.paidWith ? <PayCell r={r} /> : null}
-      </div>
-      {!r.paidWith && !isLost(r.phase) && <div className="mt-3"><ChargeButtons r={r} charge={charge} pending={pending} compact /></div>}
-    </motion.article>
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-sb-low px-3.5 py-2.5 text-sm">
+          <span className="min-w-0 truncate font-medium">{r.service}</span>
+          <span className="shrink-0 font-semibold tabular-nums">{formatPEN(r.totalCents)}</span>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <PhaseChip phase={r.phase} />
+          {r.paidWith ? <PayCell r={r} /> : <span className="text-[11px] text-sb-variant">Toca para ver detalle</span>}
+        </div>
+        {!r.paidWith && !isLost(r.phase) && <div className="mt-3"><ChargeButtons r={r} charge={charge} pending={pending} compact /></div>}
+      </motion.article>
+
+      <DetailSheet open={open} onOpenChange={setOpen} title={r.clientName} subtitle={`${minToLabel(r.startMin)} – ${minToLabel(r.endMin)} · ${r.service}`}
+        footer={
+          <div className="flex w-full flex-col gap-2">
+            {!r.paidWith && !isLost(r.phase) && <ChargeButtons r={r} charge={(m) => { charge(m); setOpen(false); }} pending={pending} compact />}
+            <div className="flex flex-wrap gap-2">
+              {r.clientPhone && <a href={`https://wa.me/51${r.clientPhone}`} target="_blank" rel="noreferrer" className={cn(btn, "bg-emerald-600 text-white")}>WhatsApp</a>}
+              {isOpen(r.phase) && r.phase !== "done" && !r.paidWith && <button type="button" disabled={pending} onClick={() => act("completed")} className={cn(btn, "bg-sb-low")}>Completar sin cobro</button>}
+              {!isLost(r.phase) && !r.paidWith && <button type="button" disabled={pending} onClick={() => act("no_show")} className={cn(btn, "bg-sb-low")}>No asistió</button>}
+              {r.phase !== "cancelled" && !r.paidWith && <button type="button" disabled={pending} onClick={() => { if (confirm("¿Cancelar esta reserva?")) act("cancelled"); }} className={cn(btn, "bg-red-500/10 text-red-600 dark:text-red-400")}>Cancelar</button>}
+              {isLost(r.phase) && <button type="button" disabled={pending} onClick={() => act("confirmed")} className={cn(btn, "bg-sb-low")}>Reactivar</button>}
+            </div>
+          </div>
+        }>
+        <DetailList items={[
+          { label: "Estado", value: <PhaseChip phase={r.phase} /> },
+          { label: "Hora", value: <span className="tabular-nums">{minToLabel(r.startMin)} – {minToLabel(r.endMin)} ({r.endMin - r.startMin} min)</span> },
+          { label: "Fecha", value: <span className="first-letter:uppercase">{formatDate(r.date, { month: "long" })}</span> },
+          { label: "Cliente", value: <>{r.clientName}<span className="block text-xs text-sb-variant">{r.isMember ? (r.visits > 0 ? `Cliente · ${r.visits} ${r.visits === 1 ? "visita" : "visitas"}` : "Cliente nuevo") : "Invitado"}</span></> },
+          ...(r.clientPhone ? [{ label: "Celular", value: <a href={`tel:+51${r.clientPhone}`} className="tabular-nums underline underline-offset-2">{r.clientPhone}</a> }] : []),
+          { label: "Servicio", value: r.service },
+          ...(r.promo ? [{ label: "Promoción", value: r.promo }] : []),
+          { label: "Total", value: <span className="font-semibold tabular-nums">{formatPEN(r.totalCents)}{r.discountCents > 0 && <span className="ml-1 text-xs font-normal text-sb-variant line-through">{formatPEN(r.priceCents)}</span>}</span> },
+          { label: "Pago", value: <PayCell r={r} /> },
+          ...(r.note ? [{ label: "Nota", value: r.note }] : []),
+        ]} />
+      </DetailSheet>
+    </>
   );
 }

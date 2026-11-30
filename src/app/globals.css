@@ -192,13 +192,13 @@ a.sb-glass:hover, button.sb-glass:hover { background: color-mix(in oklab, var(--
 :root { --morph-open-dur: 350ms; --morph-close-dur: 250ms; --morph-ease: cubic-bezier(0.34, 1.25, 0.64, 1); --morph-close-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 .t-morph { position: relative; width: 48px; height: 48px; border-radius: 50px; overflow: hidden; background-color: var(--sb-surface-low); box-shadow: 0 8px 32px -8px rgba(0,0,0,0.35); border: 1px solid var(--sb-outline-variant);
   transition: width var(--morph-close-dur) var(--morph-close-ease), height var(--morph-close-dur) var(--morph-close-ease), border-radius var(--morph-close-dur) var(--morph-close-ease), margin var(--morph-close-dur) var(--morph-close-ease); }
-.t-morph[data-open="true"] { width: 272px; margin-left: -224px; border-radius: 24px;
+/* Ancho del menú abierto: 288 px o lo que quepa (pantalla − 32 px de márgenes); crece hacia la izquierda desde el botón */
+.t-morph[data-open="true"] { --menu-w: min(288px, calc(100vw - 32px)); width: var(--menu-w); margin-left: calc(48px - var(--menu-w)); border-radius: 24px;
   transition: width var(--morph-open-dur) var(--morph-ease), height var(--morph-open-dur) var(--morph-ease), border-radius var(--morph-open-dur) var(--morph-ease), margin var(--morph-open-dur) var(--morph-ease); }
 .t-morph-plus { position: absolute; inset: auto 0 0 auto; width: 48px; height: 48px; display: grid; place-items: center; z-index: 10; transition: opacity 200ms var(--morph-close-ease), transform var(--morph-open-dur) var(--morph-close-ease), filter 200ms; }
 .t-morph[data-open="true"] .t-morph-plus { opacity: 0; transform: translateX(-40px); filter: blur(2px); pointer-events: none; }
 .t-morph-menu { position: absolute; inset: 0; opacity: 0; transform: translateX(40px) scale(0.97); filter: blur(2px); pointer-events: none; transition: opacity 200ms var(--morph-close-ease), transform var(--morph-open-dur) var(--morph-close-ease), filter 200ms; }
 .t-morph[data-open="true"] .t-morph-menu { opacity: 1; transform: none; filter: none; pointer-events: auto; }
-@media (max-width: 380px) { .t-morph[data-open="true"] { width: 220px; margin-left: -172px; } }
 
 .scroll-hidden { scrollbar-width: none; }
 .scroll-hidden::-webkit-scrollbar { display: none; }
@@ -378,6 +378,14 @@ html { scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; 
 .legal-prose td { background: var(--sb-surface-low); padding: 10px 12px; vertical-align: top; }
 .legal-prose td:first-child { border-radius: 12px 0 0 12px; font-family: ui-monospace, monospace; color: var(--sb-on-surface); }
 .legal-prose td:last-child { border-radius: 0 12px 12px 0; }
+/* Celular: cada fila es una tarjeta con su etiqueta (sin tabla que se salga de la pantalla) */
+@media (max-width: 639px) {
+  .legal-prose table, .legal-prose tbody, .legal-prose tr, .legal-prose td { display: block; width: 100%; }
+  .legal-prose thead { display: none; }
+  .legal-prose tr { background: var(--sb-surface-low); border-radius: 16px; padding: 10px 14px; margin-top: 8px; }
+  .legal-prose td, .legal-prose td:first-child, .legal-prose td:last-child { background: none; border-radius: 0; padding: 4px 0; }
+  .legal-prose td[data-label]::before { content: attr(data-label); display: block; font-family: inherit; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--sb-on-variant); margin-bottom: 1px; }
+}
 
 /* Las celdas de una cuadrícula nunca empujan la página más allá de la pantalla */
 .grid > * { min-width: 0; }

@@ -1,38 +1,47 @@
-import { Table } from "@heroui/react";
 import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/sb";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { listClients } from "@/features/admin/queries";
 import { formatDate } from "@/lib/time";
 
 export default async function AdminClientes() {
   const clients = await listClients();
+  const last = (d: string | null) => (d ? formatDate(d, { weekday: undefined, month: "short", year: "numeric" }) : "—");
   return (
     <>
       <PageHeader title="Clientes" description={`${clients.length} clientes registrados`} />
-      {clients.length === 0 && <p className="mb-4 rounded-3xl border border-dashed border-border p-6 text-center text-sm text-muted">Aún no hay clientes registrados.</p>}
-      <Table>
-        <Table.ScrollContainer>
-          <Table.Content aria-label="Clientes" className="min-w-[640px]">
-            <Table.Header>
-              <Table.Column isRowHeader>Nombre</Table.Column>
-              <Table.Column>Celular</Table.Column>
-              <Table.Column>Correo</Table.Column>
-              <Table.Column>Visitas</Table.Column>
-              <Table.Column>Última visita</Table.Column>
-            </Table.Header>
-            <Table.Body>
-              {clients.map((c) => (
-                <Table.Row key={c.id}>
-                  <Table.Cell className="font-medium">{c.name}</Table.Cell>
-                  <Table.Cell><a className="underline underline-offset-2" href={`https://wa.me/51${c.phone}`} target="_blank" rel="noreferrer">{c.phone}</a></Table.Cell>
-                  <Table.Cell className="text-muted">{c.email}</Table.Cell>
-                  <Table.Cell className="tabular-nums">{c.visits}</Table.Cell>
-                  <Table.Cell className="first-letter:uppercase text-muted">{c.lastVisit ? formatDate(c.lastVisit, { weekday: undefined, month: "short", year: "numeric" }) : "—"}</Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Content>
-        </Table.ScrollContainer>
-      </Table>
+      <Card className="overflow-hidden">
+        <ResponsiveTable
+          minWidth={640}
+          empty="Aún no hay clientes registrados."
+          columns={[
+            { key: "name", label: "Nombre", className: "font-medium" },
+            { key: "phone", label: "Celular" },
+            { key: "email", label: "Correo", className: "text-sb-variant" },
+            { key: "visits", label: "Visitas", className: "tabular-nums" },
+            { key: "last", label: "Última visita", className: "text-sb-variant first-letter:uppercase" },
+          ]}
+          rows={clients.map((c) => ({
+            id: c.id,
+            title: c.name,
+            subtitle: `${c.visits} ${c.visits === 1 ? "visita" : "visitas"} · última: ${last(c.lastVisit)}`,
+            aside: <span className="tabular-nums text-sb-variant">{c.phone}</span>,
+            actions: (
+              <>
+                <a href={`https://wa.me/51${c.phone}`} target="_blank" rel="noreferrer" className="flex-1 rounded-full bg-emerald-600 px-4 py-2.5 text-center text-sm font-semibold text-white">WhatsApp</a>
+                <a href={`tel:+51${c.phone}`} className="flex-1 rounded-full bg-sb-low px-4 py-2.5 text-center text-sm font-semibold">Llamar</a>
+              </>
+            ),
+            cells: {
+              name: c.name,
+              phone: <a className="underline underline-offset-2" href={`https://wa.me/51${c.phone}`} target="_blank" rel="noreferrer">{c.phone}</a>,
+              email: c.email,
+              visits: c.visits,
+              last: last(c.lastVisit),
+            },
+          }))}
+        />
+      </Card>
     </>
   );
 }
