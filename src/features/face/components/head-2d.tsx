@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HEAD_SHAPES, type CutStyle } from "../shapes";
 import { hairAt, mix, sstep, type Head } from "./hair-model";
+import { CUT_PHOTOS } from "../cut-photos";
 
 /**
  * Vista 2D del corte (frente y perfil) para equipos sin 3D o lentos. Se dibuja píxel a píxel en un
@@ -132,12 +133,37 @@ export function cutPhotoName(shape: string, cut: string, view: "front" | "side")
 }
 
 /**
- * Vista 2D: fotos realistas pregeneradas con la cabeza 3D (frente y perfil). Pesan poco y no usan WebGL.
- * Si falta la foto de una combinación, se dibuja el corte en el canvas como respaldo.
+ * Vista 2D: foto real del corte (Pexels). Si no hay o no carga, fotos pregeneradas con la cabeza 3D
+ * (frente y perfil); y si tampoco, se dibuja el corte en el canvas como respaldo. No usa WebGL.
  */
 export function Head2D({ shape, cut, cutName, className }: { shape: string; cut: CutStyle | null; cutName?: string | null; className?: string }) {
   const [failed, setFailed] = useState<string | null>(null);
+  const [realFailed, setRealFailed] = useState<string | null>(null);
   const key = cutName ? `${shape}|${cutName}` : null;
+  const real = cutName ? CUT_PHOTOS[cutName] : undefined;
+  // 1) Foto real del corte (Pexels)
+  if (cutName && real?.length && realFailed !== cutName) {
+    return (
+      <div className={className}>
+        <div className={`grid size-full gap-0.5 overflow-hidden ${real.length > 1 ? "grid-cols-2" : ""}`}>
+          {real.map((ph) => (
+            <figure key={`${cutName}-${ph.src}`} className="relative min-h-0 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element -- foto estática liviana, sin optimizador */}
+              <img src={ph.src} alt={`Corte ${cutName}`} onError={() => setRealFailed(cutName)} decoding="async"
+                style={{ objectPosition: ph.pos ?? "50% 25%", transform: ph.zoom ? `scale(${ph.zoom})` : undefined, transformOrigin: ph.pos ?? "50% 25%" }}
+                className="size-full animate-[sb-fade-in_350ms_ease-out] object-cover" />
+            </figure>
+          ))}
+        </div>
+        {/* Oscurece arriba y abajo para que se lean los textos encima */}
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.55),transparent_30%,transparent_70%,rgba(0,0,0,0.7))]" />
+        <p className="pointer-events-none absolute right-3 top-3 max-w-[45%] truncate text-right text-[10px] text-white/60">
+          Foto: {[...new Set(real.map((ph) => ph.by))].join(", ")} / Pexels
+        </p>
+      </div>
+    );
+  }
+  // 2) Foto de la cabeza 3D con el corte, generada de antemano
   if (cutName && failed !== key) {
     return (
       <div className={className}>
