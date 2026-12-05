@@ -18,16 +18,23 @@ export const geminiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
 type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
 type GenResponse = { candidates?: { content?: { parts?: Part[] }; finishReason?: string }[]; promptFeedback?: { blockReason?: string }; error?: { code: number; message: string; status: string } };
 
-/** Llama al modelo; si está saturado (503) o no existe, prueba con el siguiente de la lista */
-async function generate(models: string[], body: unknown): Promise<GenResponse> {
+/** Llama al modelo; si está saturado (503), tarda demasiado o no existe, prueba con el siguiente de la lista */
+async function generate(models: string[], body: unknown, perModelMs = 25_000): Promise<GenResponse> {
   let last: GenResponse | null = null;
   for (const model of models) {
-    const res = await fetch(`${BASE}/${model}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY!, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(55_000),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": process.env.GEMINI_API_KEY!, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(perModelMs),
+      });
+    } catch {
+      // Se pasó del tiempo: el siguiente modelo (más liviano) suele responder rápido
+      last = { error: { code: 504, message: `${model} tardó demasiado`, status: "TIMEOUT" } };
+      continue;
+    }
     const json = (await res.json().catch(() => ({}))) as GenResponse;
     if (res.ok) return json;
     last = json;
@@ -42,7 +49,7 @@ async function generate(models: string[], body: unknown): Promise<GenResponse> {
       : "La IA llegó a su límite por ahora; inténtalo en un minuto");
   if (e?.code === 400 && /api key/i.test(e.message)) throw new AiError("La llave de Gemini no es válida");
   if (e?.code === 403) throw new AiError("La llave de Gemini no tiene permiso para este modelo");
-  if (e?.code === 503) throw new AiError("La IA está muy ocupada en este momento; inténtalo de nuevo");
+  if (e?.code === 503 || e?.code === 504) throw new AiError("La IA está muy ocupada en este momento; inténtalo de nuevo");
   throw new AiError("La IA no respondió; inténtalo de nuevo");
 }
 
@@ -96,7 +103,7 @@ export async function editHaircut(bytes: Uint8Array, mimeType: string, prompt: s
   const r = await generate(IMAGE_MODELS(), {
     contents: [{ parts: [image(bytes, mimeType), { text: prompt }] }],
     generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "3:4" } },
-  });
+  }, 28_000);
   const out = r.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
   if (!out) {
     if (r.promptFeedback?.blockReason || r.candidates?.[0]?.finishReason === "SAFETY") throw new AiError("La IA no quiso editar esta foto; prueba con otra toma");
