@@ -159,20 +159,29 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
   const save = () =>
     start(async () => {
       let photoKey: string | null = null;
+      let photoError: string | null = null;
       if (consent.keepPhoto) {
+        // Si la foto no sube, el análisis igual se guarda (sin foto) y se avisa el motivo
         try {
           photoKey = await uploadPhoto(capture.image);
         } catch (e) {
-          notify({ ok: false, error: (e as Error).message || "No se pudo subir la foto" });
-          return;
+          photoError = (e as Error).message || "No se pudo subir la foto";
+          console.error("Foto del análisis:", e);
         }
       }
-      const r = await saveFaceAnalysis({
-        photoKey,
-        clientId: client.id, clientName: client.name, shape: cls.shape, confirmedShape: confirmed, confidence: cls.confidence,
-        scores: cls.scores, measures, traits, serviceId: serviceId || null, notes: notes || null, consentName: consent.name, consentAt: consent.at,
-      });
-      if (notify(r) && r.ok && r.data) setSaved({ id: r.data.id, expiresAt: new Date(r.data.expiresAt) });
+      try {
+        const r = await saveFaceAnalysis({
+          photoKey,
+          clientId: client.id, clientName: client.name, shape: cls.shape, confirmedShape: confirmed, confidence: cls.confidence,
+          scores: cls.scores, measures, traits, serviceId: serviceId || null, notes: notes || null, consentName: consent.name, consentAt: consent.at,
+        });
+        if (r.ok && photoError) notify({ ok: false, error: `Análisis guardado, pero sin foto: ${photoError}` });
+        else notify(r);
+        if (r.ok && r.data) setSaved({ id: r.data.id, expiresAt: new Date(r.data.expiresAt) });
+      } catch (e) {
+        console.error("Guardar análisis:", e);
+        notify({ ok: false, error: "No se pudo guardar el análisis. Revisa tu conexión e inténtalo de nuevo." });
+      }
     });
 
   const exportWord = async () => {
@@ -503,7 +512,13 @@ async function uploadPhoto(dataUrl: string) {
   });
   const sign = (await res.json()) as { url?: string; key?: string; error?: string };
   if (!res.ok || !sign.url || !sign.key) throw new Error(sign.error ?? "No se pudo preparar la subida de la foto");
-  const put = await fetch(sign.url, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } });
-  if (!put.ok) throw new Error("No se pudo subir la foto (revisa el CORS del bucket)");
+  let put: Response;
+  try {
+    put = await fetch(sign.url, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } });
+  } catch {
+    // fetch solo lanza cuando el navegador bloquea la respuesta: casi siempre es el CORS del bucket
+    throw new Error("el bucket de R2 bloqueó la subida (revisa su CORS)");
+  }
+  if (!put.ok) throw new Error(`R2 rechazó la foto (error ${put.status})`);
   return sign.key;
 }

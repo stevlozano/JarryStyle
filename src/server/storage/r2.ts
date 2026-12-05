@@ -24,6 +24,10 @@ function s3() {
     region: "auto",
     endpoint: `https://${e.account}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId: e.key!, secretAccessKey: e.secret! },
+    // El SDK agrega por defecto un checksum CRC32 a las URL firmadas, calculado sobre un cuerpo vacío:
+    // R2 rechaza luego la foto real. Solo se calcula cuando la operación lo exige.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
   return client;
 }
