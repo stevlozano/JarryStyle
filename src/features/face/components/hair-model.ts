@@ -13,17 +13,43 @@ export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export type Head = (typeof HEAD_SHAPES)[string];
 
+/**
+ * Contorno natural del pelo de un hombre según dónde se mire alrededor de la cabeza
+ * (c = 1 frente, 0 sobre la oreja, −1 nuca): frente, entradas, patilla, arco de la oreja y nuca.
+ */
+const LINE: [number, number][] = [
+  [-1, -0.34], [-0.6, -0.27], [-0.3, -0.02], [-0.12, 0.13], [0.12, 0.15], [0.26, 0.06],
+  [0.33, -0.16], [0.42, -0.15], [0.5, 0.2], [0.62, 0.44], [0.78, 0.5], [1, 0.56],
+];
+export function hairline(c: number) {
+  for (let i = 1; i < LINE.length; i++) {
+    const [c1, y1] = LINE[i];
+    if (c <= c1) {
+      const [c0, y0] = LINE[i - 1];
+      return mix(y0, y1, sstep(c0, c1, c));
+    }
+  }
+  return LINE[LINE.length - 1][1];
+}
+/** Altura (en la dirección del cráneo) donde terminan los costados y empieza la parte de arriba */
+export const RIDGE = 0.5;
+
 /** Grosor del pelo y si hay pelo en esa dirección del cráneo (0…1) */
 export function hairAt(x: number, y: number, z: number, s: CutStyle, py = 0) {
   const rxz = Math.hypot(x, z) || 1e-6;
   const c = z / rxz; // 1 = frente, −1 = nuca
   const fringe = s.fringe ?? 0;
   let beardy = 0;
-  const line = 0.1 + 0.475 * c - 0.075 * c * c - fringe * 0.38 * Math.pow(Math.max(0, c), 4);
-  let mask = sstep(line - 0.02, line + 0.06, y);
+  // El flequillo baja el pelo sobre la frente (solo adelante)
+  const line = hairline(c) - fringe * 0.3 * Math.pow(Math.max(0, c), 6);
+  let mask = sstep(line - 0.02, line + 0.05, y);
 
-  const top = sstep(0.3, 0.85, y);
-  const yf = line + s.fadeY * (0.85 - line);
+  // Arriba: desde la "cresta" de la cabeza y todo el frente; abajo de eso son los costados y la nuca
+  const top = s.hard
+    ? Math.max(sstep(RIDGE - 0.02, RIDGE + 0.03, y), sstep(0.7, 0.8, c) * sstep(line - 0.02, line + 0.05, y))
+    : Math.max(sstep(RIDGE - 0.12, RIDGE + 0.18, y), sstep(0.6, 0.85, c));
+  // Degradado: de la línea del pelo (sideLow) hasta fadeY del camino a la cresta (sides)
+  const yf = line + s.fadeY * Math.max(0.05, RIDGE - line);
   const side = s.hard ? (y < yf ? s.sideLow : s.sides) : mix(s.sideLow, s.sides, sstep(line, Math.max(yf, line + 0.05), y));
   let t = mix(side, s.top, top);
   const front = sstep(0.1, 0.8, z);
@@ -51,5 +77,5 @@ export function hairAt(x: number, y: number, z: number, s: CutStyle, py = 0) {
   }
   // El borde de adelante se adelgaza (no termina en escalón) y todo a escala de la cabeza escaneada
   t *= mix(0.3, 1, sstep(line, line + 0.22, y)) * 0.72;
-  return { t: Math.max(0, t), mask, beard: beardy };
+  return { t: Math.max(0, t), mask, beard: beardy, top };
 }

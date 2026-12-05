@@ -90,7 +90,7 @@ function build(base: Float32Array, normals: Float32Array, roots: Roots, head: He
     col.lerp(BEARD, beard);
     col.toArray(out.col, i * C);
     // Pelo rapado: sombra translúcida sobre la piel; donde no hay pelo, invisible
-    out.col[i * C + 3] = mask * mix(0.55, 1, solid);
+    out.col[i * C + 3] = mask * mix(0.12 + 0.5 * sstep(0, 0.012, t), 1, solid);
   }
   return out;
 }
@@ -188,11 +188,15 @@ function buildStrands(roots: Roots, head: Head, style: CutStyle | null) {
     const lift = isBeard ? 0.03 : h.t * 0.75;
 
     // Hacia dónde se peina: lados hacia abajo y atrás, arriba hacia atrás, y lo propio de cada corte
-    const top = sstep(0.3, 0.85, dy);
-    comb.set(0, mix(-1, -0.25, top), mix(-0.35, -1, top));
+    // Costados y nuca: hacia abajo y atrás. Arriba: hacia atrás. Desde la frente: hacia arriba y atrás (no sobre la frente)
+    const top = h.top;
+    const front = sstep(0.45, 0.9, dz);
+    comb.set(0, mix(-0.85, 0.05, top), mix(-0.45, -1, top));
+    comb.lerp(new THREE.Vector3(0, 0.55, -0.85), front * top);
     let bend = 4;
     const s = style!;
-    if (s.fringe) comb.lerp(new THREE.Vector3(0, -0.9, 0.7), sstep(0.35, 0.8, dz) * Math.min(1, s.fringe * 2));
+    // Solo los cortes con flequillo se peinan hacia adelante
+    if (s.fringe) comb.lerp(new THREE.Vector3(0, -0.9, 0.7), front * Math.min(1, s.fringe * 2));
     if (s.lift) {
       const zone = sstep(0.3, 0.9, dz) * sstep(0.35, 0.85, dy) * Math.min(1, s.lift * 3);
       comb.lerp(new THREE.Vector3(0, 0.6, -0.8), zone);
