@@ -13,6 +13,8 @@ export type ReportData = {
   measures: Record<string, number>;
   traits: Record<string, string | boolean>;
   service: string | null;
+  /** Corte que el barbero eligió entre los recomendados */
+  chosenCut?: string | null;
   notes: string | null;
   consentName: string;
   consentAt: Date;
@@ -98,7 +100,7 @@ export async function downloadReport(r: ReportData) {
           ...info.cuts.flatMap((c) => [p(c.name, { bold: true }), p(c.why, { color: "555555" })]),
           h("Mejor evitar"),
           ...info.avoid.flatMap((c) => [p(c.name, { bold: true }), p(c.why, { color: "555555" })]),
-          ...(r.service ? [h("Corte elegido"), p(r.service, { bold: true })] : []),
+          ...(r.chosenCut || r.service ? [h("Corte elegido"), ...(r.chosenCut ? [p(r.chosenCut, { bold: true }), ...(info.cuts.find((c) => c.name === r.chosenCut) ? [p(info.cuts.find((c) => c.name === r.chosenCut)!.why, { color: "555555" })] : [])] : []), ...(r.service ? [kv("Servicio del catálogo", r.service)] : [])] : []),
           h("Medidas del rostro"),
           table([["Medida", "Valor"], ...Object.entries(r.measures).map(([k, v]) => [MEASURE_LABELS[k] ?? k, String(v)] as [string, string])]),
           h("Coincidencia con cada forma"),

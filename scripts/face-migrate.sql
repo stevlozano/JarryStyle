@@ -22,3 +22,4 @@ CREATE INDEX IF NOT EXISTS face_analyses_time_idx ON face_analyses (created_at);
 CREATE INDEX IF NOT EXISTS face_analyses_expires_idx ON face_analyses (expires_at);
 ALTER TABLE face_analyses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE face_analyses ADD COLUMN IF NOT EXISTS photo_key text;
+ALTER TABLE face_analyses ADD COLUMN IF NOT EXISTS chosen_cut text;

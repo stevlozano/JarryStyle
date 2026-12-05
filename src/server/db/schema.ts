@@ -386,6 +386,8 @@ export const faceAnalyses = pgTable(
     measures: jsonb("measures").$type<Record<string, number>>().notNull(),
     traits: jsonb("traits").$type<Record<string, string | boolean>>().notNull(),
     serviceId: text("service_id").references(() => services.id, { onDelete: "set null" }),
+    /** Corte que el barbero eligió entre los recomendados para la forma del rostro */
+    chosenCut: text("chosen_cut"),
     notes: text("notes"),
     /** Clave de la foto en R2 privado; solo si el cliente aceptó guardarla */
     photoKey: text("photo_key"),

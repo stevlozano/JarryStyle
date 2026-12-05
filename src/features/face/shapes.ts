@@ -3,7 +3,55 @@
 export const SHAPES = ["oval", "round", "square", "oblong", "heart", "diamond"] as const;
 export type Shape = (typeof SHAPES)[number];
 
-export type Cut = { name: string; why: string };
+/**
+ * Forma del corte para la vista 3D (unidades: radio de la cabeza = 1).
+ * top/sides/sideLow: grosor del pelo arriba, a los lados y abajo (nuca/patillas).
+ * fadeY: 0…1, hasta qué altura sube el degradado. hard: corte de golpe (undercut).
+ * fringe: flequillo que baja sobre la frente. lift: volumen adelante y arriba (pompadour, quiff).
+ * hawk: pelo concentrado al centro. part: raya al costado (−1…1). back: volumen hacia atrás.
+ * texture: puntas desordenadas. beard: barba completa.
+ */
+export type CutStyle = {
+  top: number; sides: number; sideLow: number; fadeY: number;
+  hard?: boolean; fringe?: number; lift?: number; hawk?: number; part?: number; back?: number; texture?: number; beard?: boolean;
+};
+
+export type Cut = { name: string; why: string; style?: CutStyle };
+
+/** Formas 3D de los cortes recomendados (por nombre) */
+export const CUT_STYLES: Record<string, CutStyle> = {
+  "Taper fade clásico": { top: 0.16, sides: 0.06, sideLow: 0.01, fadeY: 0.3, texture: 0.2 },
+  "Pompadour": { top: 0.2, lift: 0.3, sides: 0.03, sideLow: 0.005, fadeY: 0.45, back: 0.08, texture: 0.05 },
+  "Side part (raya al costado)": { top: 0.15, part: 0.45, sides: 0.07, sideLow: 0.03, fadeY: 0.25, texture: 0.1 },
+  "Crop texturizado": { top: 0.12, fringe: 0.35, sides: 0.03, sideLow: 0.005, fadeY: 0.45, texture: 0.8 },
+  "Fade alto con volumen arriba": { top: 0.22, lift: 0.12, sides: 0.012, sideLow: 0, fadeY: 0.65, texture: 0.4 },
+  "Quiff": { top: 0.17, lift: 0.24, sides: 0.03, sideLow: 0.005, fadeY: 0.45, texture: 0.5 },
+  "Faux hawk": { top: 0.2, hawk: 0.9, lift: 0.1, sides: 0.015, sideLow: 0, fadeY: 0.5, texture: 0.5 },
+  "Undercut": { top: 0.2, sides: 0.012, sideLow: 0.012, fadeY: 0.55, hard: true, back: 0.12, texture: 0.1 },
+  "Buzz cut": { top: 0.035, sides: 0.025, sideLow: 0.018, fadeY: 0.2 },
+  "Side part con fade bajo": { top: 0.15, part: 0.45, sides: 0.06, sideLow: 0.012, fadeY: 0.08, texture: 0.1 },
+  "Flequillo texturizado (fringe)": { top: 0.15, fringe: 0.6, sides: 0.05, sideLow: 0.02, fadeY: 0.15, texture: 0.6 },
+  "Side part con laterales medios": { top: 0.15, part: 0.45, sides: 0.1, sideLow: 0.08, fadeY: 0.1, texture: 0.1 },
+  "Caesar cut": { top: 0.08, fringe: 0.5, sides: 0.04, sideLow: 0.015, fadeY: 0.15, texture: 0.2 },
+  "Fade bajo": { top: 0.15, sides: 0.07, sideLow: 0.01, fadeY: 0.06, texture: 0.3 },
+  "Flequillo lateral": { top: 0.17, fringe: 0.5, part: 0.4, sides: 0.07, sideLow: 0.04, fadeY: 0.1, texture: 0.3 },
+  "Largo medio peinado al costado": { top: 0.24, part: 0.4, sides: 0.15, sideLow: 0.13, fadeY: 0, texture: 0.2 },
+  "Taper con barba completa": { top: 0.15, sides: 0.06, sideLow: 0.01, fadeY: 0.15, texture: 0.2, beard: true },
+  "Crop texturizado bajo": { top: 0.1, fringe: 0.3, sides: 0.04, sideLow: 0.01, fadeY: 0.3, texture: 0.8 },
+  "Fringe (flequillo) texturizado": { top: 0.14, fringe: 0.55, sides: 0.05, sideLow: 0.02, fadeY: 0.15, texture: 0.6 },
+  "Peinado hacia atrás con textura": { top: 0.18, back: 0.2, lift: 0.08, sides: 0.07, sideLow: 0.03, fadeY: 0.2, texture: 0.5 },
+  "Taper bajo": { top: 0.16, sides: 0.09, sideLow: 0.02, fadeY: 0.06, texture: 0.2 },
+};
+
+/** Proporciones de la cabeza 3D según la forma del rostro */
+export const HEAD_SHAPES: Record<string, { len: number; width: number; jaw: number; forehead: number }> = {
+  oval: { len: 1.12, width: 0.78, jaw: 0.72, forehead: 0.95 },
+  round: { len: 1.0, width: 0.86, jaw: 0.9, forehead: 0.97 },
+  square: { len: 1.04, width: 0.84, jaw: 0.97, forehead: 1.0 },
+  oblong: { len: 1.24, width: 0.74, jaw: 0.8, forehead: 0.95 },
+  heart: { len: 1.1, width: 0.8, jaw: 0.6, forehead: 1.06 },
+  diamond: { len: 1.12, width: 0.82, jaw: 0.66, forehead: 0.82 },
+};
 export type ShapeInfo = { label: string; summary: string; cuts: Cut[]; avoid: Cut[] };
 
 export const SHAPE_INFO: Record<Shape, ShapeInfo> = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
 import { Camera, Check, ChevronRight, FileDown, History, RotateCcw, ScanFace, ShieldCheck, Trash2, TriangleAlert, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -10,7 +11,13 @@ import { SelectField } from "@/components/ui/select-field";
 import { FaceCamera, type Capture } from "./face-camera";
 import { SignaturePad } from "./signature-pad";
 import { classify, LM, roundFeatures } from "../geometry";
-import { CONSENT_TEXT, PHOTO_CONSENT_TEXT, HAIR_TYPES, MEASURE_LABELS, RETENTION_OPTIONS, SHAPE_INFO, SHAPES, TRAIT_FLAGS, type Shape } from "../shapes";
+import { CONSENT_TEXT, CUT_STYLES, PHOTO_CONSENT_TEXT, HAIR_TYPES, MEASURE_LABELS, RETENTION_OPTIONS, SHAPE_INFO, SHAPES, TRAIT_FLAGS, type Shape } from "../shapes";
+
+// three.js solo se descarga cuando se muestra la vista 3D
+const Head3D = dynamic(() => import("./head-3d"), {
+  ssr: false,
+  loading: () => <div className="grid size-full place-items-center text-xs text-white/60">Cargando vista 3D…</div>,
+});
 import { deleteFaceAnalysis, getFacePhotoUrl, saveFaceAnalysis, setFaceRetention } from "../actions";
 import { downloadReport, photoForReport } from "../export-docx";
 import type { FaceAnalysisRow } from "../queries";
@@ -150,10 +157,15 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [serviceId, setServiceId] = useState("");
   const [notes, setNotes] = useState("");
+  // Corte que se ve en 3D y corte que elige el barbero (de los recomendados para la forma confirmada)
+  const [previewName, setPreviewName] = useState<string | null>(null);
+  const [chosenName, setChosenName] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ id: string; expiresAt: Date } | null>(null);
   const [pending, start] = useTransition();
   const [exporting, setExporting] = useState(false);
   const info = SHAPE_INFO[confirmed];
+  const preview = info.cuts.find((c) => c.name === previewName) ?? info.cuts[0];
+  const chosenCut = info.cuts.some((c) => c.name === chosenName) ? chosenName : null;
   const traits = { ...(hairType ? { hairType } : {}), ...Object.fromEntries(Object.entries(flags).filter(([, v]) => v)) };
 
   const save = () =>
@@ -173,7 +185,7 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
         const r = await saveFaceAnalysis({
           photoKey,
           clientId: client.id, clientName: client.name, shape: cls.shape, confirmedShape: confirmed, confidence: cls.confidence,
-          scores: cls.scores, measures, traits, serviceId: serviceId || null, notes: notes || null, consentName: consent.name, consentAt: consent.at,
+          scores: cls.scores, measures, traits, serviceId: serviceId || null, chosenCut, notes: notes || null, consentName: consent.name, consentAt: consent.at,
         });
         if (r.ok && photoError) notify({ ok: false, error: `Análisis guardado, pero sin foto: ${photoError}` });
         else notify(r);
@@ -189,7 +201,7 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
     try {
       await downloadReport({
         shopName, clientName: client.name, createdAt: consent.at, shape: cls.shape, confirmedShape: confirmed, confidence: cls.confidence,
-        scores: cls.scores, measures, traits, service: services.find((s) => s.id === serviceId)?.name ?? null, notes: notes || null,
+        scores: cls.scores, measures, traits, service: services.find((s) => s.id === serviceId)?.name ?? null, chosenCut, notes: notes || null,
         consentName: consent.name, consentAt: consent.at, expiresAt: saved?.expiresAt ?? null,
         image: { dataUrl: capture.image, width: capture.width, height: capture.height }, signature: consent.signature, photoSaved: consent.keepPhoto,
       });
@@ -240,12 +252,38 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
 
       <section className="space-y-2">
         <h3 className="px-1 text-sm font-semibold">Cortes recomendados · {info.label.toLowerCase()}</h3>
-        {info.cuts.map((c, i) => (
-          <div key={c.name} className="sb-card flex gap-3 rounded-box p-4">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sb-primary text-sm font-bold text-sb-on-primary">{i + 1}</span>
-            <div><p className="font-semibold">{c.name}</p><p className="text-sm text-sb-variant">{c.why}</p></div>
+        {/* Vista 3D del corte que se está mirando */}
+        <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
+          <Head3D shape={confirmed} cut={CUT_STYLES[preview.name] ?? null} className="h-72 w-full sm:h-80" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-white/60">Vista 3D · rostro {info.label.toLowerCase()}</p>
+              <p className="font-semibold">{preview.name}</p>
+            </div>
+            {chosenCut === preview.name && <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-black"><Check className="size-3.5" /> Elegido</span>}
           </div>
-        ))}
+          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] text-white/55">Arrastra para girar · es una maqueta ilustrativa</p>
+        </div>
+        <p className="px-1 text-xs text-sb-variant">Toca un corte para verlo en 3D; tócalo otra vez para marcarlo como el elegido.</p>
+        {info.cuts.map((c, i) => {
+          const isChosen = chosenCut === c.name;
+          const isPreview = preview.name === c.name;
+          return (
+            <button key={c.name} type="button" aria-pressed={isChosen}
+              onClick={() => { if (isPreview) setChosenName(isChosen ? null : c.name); else setPreviewName(c.name); }}
+              className={cn("sb-card flex w-full gap-3 rounded-box p-4 text-left outline-none transition-[transform,box-shadow] focus-visible:ring-2 focus-visible:ring-sb-primary active:scale-[0.99]",
+                isChosen ? "ring-2 ring-sb-primary" : isPreview && "ring-1 ring-sb-line")}>
+              <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold transition-colors", isChosen ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low")}>
+                {isChosen ? <Check className="size-4" /> : i + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{c.name}</span>
+                <span className="block text-sm text-sb-variant">{c.why}</span>
+              </span>
+              {isPreview && !isChosen && <span className="self-center text-xs font-medium text-sb-variant">Elegir</span>}
+            </button>
+          );
+        })}
         <h3 className="px-1 pt-2 text-sm font-semibold">Mejor evitar</h3>
         {info.avoid.map((c) => (
           <div key={c.name} className="flex gap-3 rounded-box border border-dashed border-sb-line p-4">
@@ -267,7 +305,7 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
             <Chip key={t.key} on={!!flags[t.key]} onClick={() => setFlags((f) => ({ ...f, [t.key]: !f[t.key] }))}>{t.label}</Chip>
           ))}
         </div>
-        <SelectField label="Corte elegido" value={serviceId} onChange={setServiceId} placeholder="Elige del catálogo (opcional)" options={services.map((s) => ({ value: s.id, label: s.name }))} />
+        <SelectField label="Servicio del catálogo" value={serviceId} onChange={setServiceId} placeholder="Elige del catálogo (opcional)" options={services.map((s) => ({ value: s.id, label: s.name }))} />
         <TextField value={notes} onChange={setNotes}>
           <Label>Notas</Label>
           <TextArea rows={2} placeholder="Ej. prefiere no rapar los lados" className="text-base" />
@@ -411,7 +449,7 @@ function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopN
       await downloadReport({
       image, photoSaved: row.hasPhoto,
       shopName, clientName: row.clientName, createdAt: new Date(row.createdAt), shape: row.shape as Shape, confirmedShape: shape, confidence: row.confidence,
-      scores: row.scores as Record<string, number>, measures: row.measures as Record<string, number>, traits, service: row.service, notes: row.notes,
+      scores: row.scores as Record<string, number>, measures: row.measures as Record<string, number>, traits, service: row.service, chosenCut: row.chosenCut, notes: row.notes,
       consentName: row.consentName, consentAt: new Date(row.consentAt), expiresAt: new Date(row.expiresAt),
       });
     } finally {
@@ -452,7 +490,14 @@ function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopN
           <p className="mb-1.5 font-semibold">Cortes recomendados</p>
           <ul className="list-inside list-decimal space-y-0.5 text-sb-variant">{info.cuts.map((c) => <li key={c.name}>{c.name}</li>)}</ul>
         </div>
-        {row.service && <Row k="Corte elegido" v={row.service} />}
+        {row.chosenCut && (
+          <div className="overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
+            <p className="px-4 pt-3 text-[11px] uppercase tracking-wider text-white/60">Corte elegido</p>
+            <p className="px-4 font-semibold">{row.chosenCut}</p>
+            <Head3D shape={shape} cut={CUT_STYLES[row.chosenCut] ?? null} className="h-56 w-full" />
+          </div>
+        )}
+        {row.service && <Row k="Servicio del catálogo" v={row.service} />}
         {hair && <Row k="Tipo de pelo" v={hair} />}
         {flags.length > 0 && <Row k="Observaciones" v={flags.join(", ")} />}
         {row.notes && <Row k="Notas" v={row.notes} />}

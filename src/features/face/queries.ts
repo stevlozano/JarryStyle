@@ -18,6 +18,7 @@ export async function listFaceAnalyses(limit = 200) {
       traits: schema.faceAnalyses.traits,
       serviceId: schema.faceAnalyses.serviceId,
       service: schema.services.name,
+      chosenCut: schema.faceAnalyses.chosenCut,
       notes: schema.faceAnalyses.notes,
       hasPhoto: sql<boolean>`${schema.faceAnalyses.photoKey} is not null`,
       consentName: schema.faceAnalyses.consentName,

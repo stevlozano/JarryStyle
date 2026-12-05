@@ -24,6 +24,7 @@ const analysisSchema = z.object({
   measures: numbers,
   traits: z.record(z.string().max(40), z.union([z.string().max(40), z.boolean()])),
   serviceId: z.string().max(64).nullable(),
+  chosenCut: z.string().trim().max(80).nullable().optional(),
   notes: z.string().trim().max(500).nullable(),
   photoKey: z.string().regex(/^face\/[\w-]+\/[\w-]+\.(jpg|webp)$/).nullable().optional(),
   consentName: z.string().trim().min(2, "Falta el nombre de quien da el consentimiento").max(80),
