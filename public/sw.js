@@ -3,7 +3,7 @@
  * - Modo sin internet: guarda los archivos de la app y la última versión de cada pantalla abierta.
  *   Sin señal se muestra lo guardado; los cobros hechos sin internet los guarda la página (IndexedDB) y se sincronizan al volver.
  */
-const VERSION = "v2";
+const VERSION = "v3"; // al subir de versión se borran las pantallas guardadas de publicaciones anteriores
 const STATIC = `jarry-static-${VERSION}`;
 const PAGES = `jarry-pages-${VERSION}`;
 const OFFLINE = "/offline.html";
@@ -40,24 +40,30 @@ function withTimeout(promise, ms) {
   });
 }
 
-/** Pantallas: primero la red (datos al día); si no hay señal, la última versión guardada. */
+// Pantallas de ingreso: nunca se guardan ni se muestran guardadas. Una copia vieja apunta a acciones de una
+// publicación anterior y al enviar el formulario el servidor responde con error ("This page couldn't load").
+const isLogin = (path) => path.endsWith("/ingresar") || path === "/registro";
+
+/** Pantallas: primero la red (datos al día); solo sin internet, la última versión guardada. */
 async function navigate(request) {
   const url = new URL(request.url);
   try {
-    const res = await withTimeout(fetch(request), 8000);
+    // Con señal lenta se espera a la red (20 s) en vez de mostrar una copia que puede estar desactualizada
+    const res = await withTimeout(fetch(request), self.navigator.onLine ? 20000 : 4000);
     // En un login (después de salir): se olvidan las pantallas guardadas de ese portal
     if (url.pathname.endsWith("/ingresar")) {
       const prefix = url.pathname === "/ingresar" ? "/cliente" : portalOf(url.pathname);
       if (prefix) await forgetPortal(prefix);
     }
-    if (res.ok && !res.redirected && res.type === "basic") {
+    if (res.ok && !res.redirected && res.type === "basic" && !isLogin(url.pathname)) {
       const cache = await caches.open(PAGES);
       await cache.put(url.pathname, res.clone());
     }
     return res;
   } catch {
     const cache = await caches.open(PAGES);
-    return (await cache.match(url.pathname)) || (await caches.match(OFFLINE)) || Response.error();
+    const saved = isLogin(url.pathname) ? undefined : await cache.match(url.pathname);
+    return saved || (await caches.match(OFFLINE)) || Response.error();
   }
 }
 
