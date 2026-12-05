@@ -74,15 +74,16 @@ export function useFaceAi(image: string, enabled: boolean, keepPhoto: boolean) {
     };
   }, [image, enabled, keepPhoto]);
 
-  const simulate = useCallback(async (cut: string) => {
+  /** id: con qué nombre se guarda el resultado; what: un corte del catálogo o la descripción de «lo de siempre» */
+  const simulate = useCallback(async (id: string, what: { cut: string } | { custom: string }) => {
     if (!photoKey) return;
-    setSims((s) => ({ ...s, [cut]: { status: "loading" } }));
+    setSims((s) => ({ ...s, [id]: { status: "loading" } }));
     const reading = hair.status === "ok" ? hair.data : null;
     try {
-      const r = await postJson<{ image: string }>("/api/face/simulate", { key: photoKey, cut, texture: reading?.textura, color: reading?.color });
-      setSims((s) => ({ ...s, [cut]: { status: "ok", data: r.image } }));
+      const r = await postJson<{ image: string }>("/api/face/simulate", { key: photoKey, ...what, texture: reading?.textura, color: reading?.color });
+      setSims((s) => ({ ...s, [id]: { status: "ok", data: r.image } }));
     } catch (e) {
-      setSims((s) => ({ ...s, [cut]: { status: "error", error: (e as Error).message } }));
+      setSims((s) => ({ ...s, [id]: { status: "error", error: (e as Error).message } }));
     }
   }, [photoKey, hair]);
 

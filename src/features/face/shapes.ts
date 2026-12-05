@@ -73,7 +73,7 @@ export const SHAPE_INFO: Record<Shape, ShapeInfo> = {
     label: "Diamante",
     summary: "Los pómulos son la parte más ancha, con frente y mentón más angostos. Conviene dar presencia a la frente y no rapar los lados de más.",
     cuts: [
-      { name: "Fringe (flequillo) texturizado", why: "Ensancha visualmente la frente." },
+      { name: "Flequillo texturizado (fringe)", why: "Ensancha visualmente la frente." },
       { name: "Peinado hacia atrás con textura", why: "Da volumen en la parte de arriba sin ensanchar pómulos." },
       { name: "Side part con laterales medios", why: "Suaviza los pómulos prominentes." },
       { name: "Taper bajo", why: "Mantiene algo de pelo a los lados a la altura de los pómulos." },

@@ -8,7 +8,9 @@ export const maxDuration = 60;
 
 const body = z.object({
   key: z.string(),
-  cut: z.string().max(80),
+  cut: z.string().max(80).optional(),
+  /** «Lo de siempre»: cómo se lo corta el cliente, escrito por el barbero */
+  custom: z.string().trim().min(3).max(80).optional(),
   texture: z.string().max(20).nullish(),
   color: z.string().max(60).nullish(),
 });
@@ -17,7 +19,7 @@ const body = z.object({
 export async function POST(req: Request) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return Response.json({ error: "Datos no válidos" }, { status: 400 });
-  const prompt = haircutPrompt(p.data.cut, p.data.texture, p.data.color);
+  const prompt = haircutPrompt(p.data.cut ? { cut: p.data.cut } : p.data.custom ? { custom: p.data.custom } : null, p.data.texture, p.data.color);
   if (!prompt) return Response.json({ error: "Corte desconocido" }, { status: 400 });
   const r = await photoForAi(p.data.key, "simulate");
   if (r.error) return r.error;

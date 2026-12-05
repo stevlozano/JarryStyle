@@ -34,8 +34,12 @@ const TEXTURE: Record<string, string> = {
 };
 
 /** Instrucción completa para editar la foto: solo cambia el pelo, la persona sigue siendo la misma */
-export function haircutPrompt(cut: string, texture?: string | null, color?: string | null) {
-  const style = CUT_PROMPTS[cut];
+export function haircutPrompt(what: { cut: string } | { custom: string } | null, texture?: string | null, color?: string | null) {
+  if (!what) return null;
+  // «Lo de siempre»: la descripción viene en español, tal como la dice el cliente
+  const style = "cut" in what
+    ? CUT_PROMPTS[what.cut]
+    : `the haircut the client always gets, described by the barber in Spanish as "${what.custom.replace(/["\\]/g, "")}" (interpret it with standard barbershop terminology)`;
   if (!style) return null;
   const hair = texture && TEXTURE[texture] ? `Keep the person's natural ${TEXTURE[texture]} hair texture` : "Keep the person's natural hair texture";
   return (

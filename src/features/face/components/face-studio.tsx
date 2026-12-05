@@ -26,6 +26,10 @@ type Props = { clients: ClientOpt[]; services: ServiceOpt[]; history: FaceAnalys
 /** Contorno del rostro en la malla de MediaPipe (en orden) */
 const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
 
+type Pick = { kind: "rec" | "other"; name: string } | { kind: "usual" };
+/** Todos los cortes del catálogo (sin repetir), para «Otro corte» */
+const OTHER_CUTS = [...new Set(SHAPES.flatMap((s) => SHAPE_INFO[s].cuts.map((c) => c.name)))].sort((a, b) => a.localeCompare(b, "es"));
+
 const shortDate = (d: Date) => new Date(d).toLocaleDateString("es-PE", { day: "numeric", month: "short" });
 const daysLeft = (d: Date) => Math.max(0, Math.ceil((new Date(d).getTime() - Date.now()) / 86_400_000));
 
@@ -173,15 +177,20 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
     setHairType((t) => t || reading.textura);
     setFlags((f) => ({ ...f, ...(reading.entradas ? { entradas: true } : {}), ...(reading.remolino ? { remolino: true } : {}) }));
   }, [reading]);
-  // Corte que se ve en la vista y corte que elige el barbero (de los recomendados para la forma confirmada)
-  const [previewName, setPreviewName] = useState<string | null>(null);
-  const [chosenName, setChosenName] = useState<string | null>(null);
+  // Corte elegido: uno de los recomendados, otro del catálogo o «lo de siempre» (descrito por el cliente)
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [usualText, setUsualText] = useState("");
   const [saved, setSaved] = useState<{ id: string; expiresAt: Date } | null>(null);
   const [pending, start] = useTransition();
   const [exporting, setExporting] = useState(false);
   const info = SHAPE_INFO[confirmed];
-  const preview = info.cuts.find((c) => c.name === previewName) ?? info.cuts[0];
-  const chosenCut = info.cuts.some((c) => c.name === chosenName) ? chosenName : null;
+  // Si cambia la forma confirmada, un recomendado de la forma anterior ya no vale
+  const sel: Pick | null = pick?.kind === "rec" && !info.cuts.some((c) => c.name === pick.name) ? null : pick;
+  const usual = usualText.trim();
+  const shownName = sel?.kind === "usual" ? "Lo de siempre" : (sel?.name ?? info.cuts[0].name);
+  const simKey = sel?.kind === "usual" ? `usual:${usual}` : shownName;
+  const chosenCut = !sel ? null : sel.kind === "usual" ? (usual ? `Lo de siempre: ${usual}`.slice(0, 80) : null) : sel.name;
+  const avoidWhy = sel?.kind === "other" ? info.avoid.find((a) => a.name === sel.name)?.why : undefined;
   const traits = { ...(hairType ? { hairType } : {}), ...Object.fromEntries(Object.entries(flags).filter(([, v]) => v)) };
 
   const save = () =>
@@ -269,40 +278,69 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
       </section>
 
       <section className="space-y-2">
-        <h3 className="px-1 text-sm font-semibold">Cortes recomendados · {info.label.toLowerCase()}</h3>
-        {/* Vista del corte: en la foto del cliente (IA) o foto real de referencia */}
+        <h3 className="px-1 text-sm font-semibold">Elige el corte · rostro {info.label.toLowerCase()}</h3>
+        {/* Vista del corte elegido: en la foto del cliente (IA) o foto real de referencia */}
         <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-          <CutPreview ai={consent.ai} cutName={preview.name} photo={capture.image} sim={ai.sims[preview.name]}
-            canSimulate={!!ai.photoKey} aiNote={ai.upload.status === "error" ? `No se pudo preparar la foto para la IA: ${ai.upload.error}` : null}
-            onSimulate={() => ai.simulate(preview.name)} className="h-[26rem] w-full" />
+          <CutPreview key={simKey} ai={consent.ai} cutName={shownName} photo={capture.image} sim={ai.sims[simKey]}
+            canSimulate={!!ai.photoKey && (sel?.kind !== "usual" || usual.length >= 3)}
+            aiNote={ai.upload.status === "error" ? `No se pudo preparar la foto para la IA: ${ai.upload.error}` : sel?.kind === "usual" && usual.length < 3 ? "Escribe abajo cómo se lo corta siempre para simularlo" : null}
+            onSimulate={() => ai.simulate(simKey, sel?.kind === "usual" ? { custom: usual } : { cut: shownName })} className="h-[26rem] w-full" />
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/60">Rostro {info.label.toLowerCase()}</p>
-              <p className="font-semibold">{preview.name}</p>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wider text-white/60">{!sel ? "Recomendado n.º 1" : sel.kind === "rec" ? "Recomendado" : sel.kind === "other" ? "Otro corte" : "Lo de siempre"}</p>
+              <p className="truncate font-semibold">{sel?.kind === "usual" ? (usual || "Lo de siempre") : shownName}</p>
             </div>
-            {chosenCut === preview.name && <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-black"><Check className="size-3.5" /> Elegido</span>}
+            {chosenCut && <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-black"><Check className="size-3.5" /> Elegido</span>}
           </div>
         </div>
-        <p className="px-1 text-xs text-sb-variant">Toca un corte para verlo{consent.ai ? " (en su foto o de referencia)" : ""}; tócalo otra vez para marcarlo como el elegido.</p>
-        {info.cuts.map((c, i) => {
-          const isChosen = chosenCut === c.name;
-          const isPreview = preview.name === c.name;
-          return (
-            <button key={c.name} type="button" aria-pressed={isChosen}
-              onClick={() => { if (isPreview) setChosenName(isChosen ? null : c.name); else setPreviewName(c.name); }}
-              className={cn("sb-card flex w-full gap-3 rounded-box p-4 text-left outline-none transition-[transform,box-shadow] focus-visible:ring-2 focus-visible:ring-sb-primary active:scale-[0.99]",
-                isChosen ? "ring-2 ring-sb-primary" : isPreview && "ring-1 ring-sb-line")}>
-              <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold transition-colors", isChosen ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low")}>
-                {isChosen ? <Check className="size-4" /> : i + 1}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{c.name}</span>
-                <span className="block text-sm text-sb-variant">{c.why}</span>
-              </span>
-              {isPreview && !isChosen && <span className="self-center text-xs font-medium text-sb-variant">Elegir</span>}
-            </button>
-          );
-        })}
+
+        <p className="px-1 pt-1 text-xs font-semibold uppercase tracking-wider text-sb-variant">Recomendados para su rostro</p>
+        <div role="radiogroup" aria-label="Corte elegido" className="space-y-2">
+          {info.cuts.map((c, i) => {
+            const on = sel?.kind === "rec" && sel.name === c.name;
+            return (
+              <button key={c.name} type="button" role="radio" aria-checked={on} onClick={() => setPick({ kind: "rec", name: c.name })}
+                className={cn("sb-card flex w-full items-center gap-3 rounded-box p-4 text-left outline-none transition-[transform,box-shadow] focus-visible:ring-2 focus-visible:ring-sb-primary active:scale-[0.99]", on && "ring-2 ring-sb-primary")}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sb-low text-sm font-bold">{i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{c.name}</span>
+                  <span className="block text-sm text-sb-variant">{c.why}</span>
+                </span>
+                <Radio on={on} />
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="px-1 pt-3 text-xs font-semibold uppercase tracking-wider text-sb-variant">¿No le gusta ninguno?</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Chip on={sel?.kind === "other"} onClick={() => setPick({ kind: "other", name: sel?.kind === "other" ? sel.name : OTHER_CUTS.find((n) => !info.cuts.some((c) => c.name === n))! })}>Otro corte</Chip>
+          <Chip on={sel?.kind === "usual"} onClick={() => setPick({ kind: "usual" })}>Lo de siempre</Chip>
+        </div>
+        {sel?.kind === "other" && (
+          <div className="sb-card space-y-3 p-4">
+            <p className="text-xs text-sb-variant">Elige del catálogo de cortes:</p>
+            <div className="flex flex-wrap gap-2">
+              {OTHER_CUTS.filter((n) => !info.cuts.some((c) => c.name === n)).map((n) => (
+                <button key={n} type="button" aria-pressed={sel.name === n} onClick={() => setPick({ kind: "other", name: n })}
+                  className={cn("min-h-10 rounded-full px-3.5 text-sm font-semibold transition-all active:scale-95", sel.name === n ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low text-sb-on")}>
+                  {n}
+                </button>
+              ))}
+            </div>
+            {avoidWhy && <p className="flex gap-1.5 text-xs text-sb-variant"><TriangleAlert className="size-3.5 shrink-0" /> No es lo ideal para su rostro: {avoidWhy}</p>}
+          </div>
+        )}
+        {sel?.kind === "usual" && (
+          <div className="sb-card space-y-2 p-4">
+            <TextField value={usualText} onChange={setUsualText}>
+              <Label>¿Cómo se lo corta siempre?</Label>
+              <Input maxLength={60} placeholder="Ej. fade bajo, arriba con tijera y raya al lado" className="h-12 text-base" />
+            </TextField>
+            <p className="text-xs text-sb-variant">Se guarda así en el historial{consent.ai ? " y la IA lo simula en su foto" : ""}.</p>
+          </div>
+        )}
+
         <h3 className="px-1 pt-2 text-sm font-semibold">Mejor evitar</h3>
         {info.avoid.map((c) => (
           <div key={c.name} className="flex gap-3 rounded-box border border-dashed border-sb-line p-4">
@@ -541,6 +579,14 @@ function StepTitle({ n, title }: { n: number; title: string }) {
     <h3 className="flex items-center gap-2.5 text-base font-semibold">
       <span className="grid size-8 place-items-center rounded-full bg-sb-primary text-sm text-sb-on-primary">{n}</span>{title}
     </h3>
+  );
+}
+
+function Radio({ on }: { on: boolean }) {
+  return (
+    <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors", on ? "border-sb-primary bg-sb-primary" : "border-sb-variant/40")}>
+      {on && <Check className="size-3.5 text-sb-on-primary" strokeWidth={3} />}
+    </span>
   );
 }
 
