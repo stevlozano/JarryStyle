@@ -7,6 +7,7 @@ import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 import { loadLandmarker } from "../landmarker";
 import { averageFeatures, LM, measure, poseFromMatrix, rollFromEyes, type Features, type Point, type Pose } from "../geometry";
 import { cn } from "@/lib/cn";
+import { FaceRing, type RingState } from "./face-ring";
 
 export type Capture = {
   features: Features;
@@ -41,7 +42,7 @@ function evaluate(lm: Point[], w: number, h: number, pose: Pose, lum: number | n
   };
   const hint = !ok.distancia
     ? size <= 0.35 ? "Acércate un poco" : "Aléjate un poco"
-    : !ok.centrado ? "Centra el rostro en el óvalo"
+    : !ok.centrado ? "Centra el rostro en el círculo"
     : Math.abs(pose.roll) >= 8 ? "Endereza la cabeza"
     : !ok.frente ? "Mira de frente a la cámara"
     : !ok.luz ? (lum! <= 60 ? "Falta luz: acércate a la luz" : "Hay demasiada luz de frente")
@@ -58,6 +59,18 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
   const [busy, setBusy] = useState(false);
   const landmarker = useRef<FaceLandmarker | null>(null);
   const done = useRef(false);
+  const ring = useRef<RingState>({ mode: "loading", dx: 0, dy: 0, progress: 0 });
+  const facingRef = useRef(facing);
+  useEffect(() => { facingRef.current = facing; }, [facing]);
+  const [ringSize, setRingSize] = useState(0);
+
+  // Tamaño del círculo: cabe en pantalla vertical y horizontal
+  useEffect(() => {
+    const fit = () => setRingSize(Math.round(Math.min(window.innerWidth * 0.72, 340, window.innerHeight * 0.46) / 0.72));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
 
   /** Foto del cuadro actual, sin espejo (como la ve la cámara) */
   const snapshot = useCallback((src: CanvasImageSource, w: number, h: number) => {
@@ -87,7 +100,7 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
     const finish = (video: HTMLVideoElement) => {
       done.current = true;
       navigator.vibrate?.(40);
-      onCapture({
+      const capture: Capture = {
         features: averageFeatures(good),
         landmarks: lastLm!,
         image: snapshot(video, video.videoWidth, video.videoHeight),
@@ -95,7 +108,11 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
         height: video.videoHeight,
         source: "camera",
         warnings: [],
-      });
+      };
+      // Deja ver la animación de "listo" antes de pasar al resultado
+      ring.current = { ...ring.current, mode: "done", progress: 1 };
+      setStatus((st) => ({ ...st, hint: "¡Listo!", progress: 1 }));
+      setTimeout(() => { if (alive) onCapture(capture); }, 1100);
     };
 
     const tick = () => {
@@ -112,7 +129,8 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
       };
       if (res.faceLandmarks.length !== 1) {
         good.length = 0;
-        paint({ ...EMPTY, hint: res.faceLandmarks.length > 1 ? "Solo una persona frente a la cámara" : "Ubica el rostro dentro del óvalo" });
+        ring.current = { mode: "search", dx: 0, dy: 0, progress: 0 };
+        paint({ ...EMPTY, hint: res.faceLandmarks.length > 1 ? "Solo una persona frente a la cámara" : "Ubica el rostro dentro del círculo" });
         return;
       }
       const pts = res.faceLandmarks[0] as Point[];
@@ -131,11 +149,17 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
         }
       }
       const { ok, hint } = evaluate(pts, w, h, pose, lum);
+      // Hacia dónde apunta la nariz respecto al centro del rostro (para el anillo)
+      const fw = Math.abs(pts[LM.cheekL].x - pts[LM.cheekR].x) || 1;
+      const fh = Math.abs(pts[LM.chin].y - pts[LM.top].y) || 1;
+      const ndx = (pts[LM.nose].x - (pts[LM.cheekL].x + pts[LM.cheekR].x) / 2) / fw;
+      const ndy = (pts[LM.nose].y - (pts[LM.top].y + pts[LM.chin].y) / 2) / fh - 0.06;
       if (Object.values(ok).every(Boolean)) {
         good.push(measure(pts, w, h));
         lastLm = pts;
       } else good.length = 0;
       const progress = Math.min(1, good.length / NEEDED);
+      ring.current = { mode: "track", dx: facingRef.current === "user" ? -ndx : ndx, dy: ndy, progress };
       paint({ face: true, ok, hint, progress });
       if (good.length >= NEEDED) finish(video);
     };
@@ -157,7 +181,8 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
         const video = videoRef.current!;
         video.srcObject = s;
         await video.play();
-        setStatus({ ...EMPTY, hint: "Ubica el rostro dentro del óvalo" });
+        ring.current = { mode: "search", dx: 0, dy: 0, progress: 0 };
+        setStatus({ ...EMPTY, hint: "Ubica el rostro dentro del círculo" });
         raf = requestAnimationFrame(tick);
       } catch (e) {
         const name = (e as Error).name;
@@ -225,18 +250,17 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
         className={cn("absolute inset-0 size-full object-cover", facing === "user" && "-scale-x-100")}
       />
 
-      {/* Óvalo guía: oscurece alrededor con una sombra enorme y muestra el progreso como anillo */}
+      {/* Círculo guía: oscurece alrededor y el anillo de marcas sigue la cabeza y marca el avance */}
       <div className="pointer-events-none absolute inset-0 grid place-items-center pb-16" aria-hidden>
-        <div className="relative aspect-[3/4] w-[min(70vw,340px,48dvh)] rounded-[50%] shadow-[0_0_0_200vmax_rgba(0,0,0,0.55)]">
-          <svg viewBox="0 0 120 160" className="absolute inset-0 size-full overflow-visible">
-            <ellipse cx="60" cy="80" rx="59" ry="79" fill="none" stroke="white" strokeOpacity={ready ? 1 : 0.5} strokeWidth="1.5" strokeDasharray={ready ? undefined : "5 4"} />
-            {status.progress > 0 && <ellipse
-              cx="60" cy="80" rx="59" ry="79" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round"
-              pathLength={100} strokeDasharray={`${status.progress * 100} 100`}
-              transform="rotate(-90 60 80)" style={{ transition: "stroke-dasharray 120ms linear" }}
-            />}
-          </svg>
-        </div>
+        {ringSize > 0 && (
+          <div className="relative grid place-items-center" style={{ width: ringSize, height: ringSize }}>
+            <div
+              className={cn("absolute rounded-full shadow-[0_0_0_200vmax_rgba(0,0,0,0.6)] transition-transform duration-500", status.progress >= 1 && "scale-[0.97]")}
+              style={{ width: ringSize * 0.72, height: ringSize * 0.72 }}
+            />
+            <FaceRing state={ring} size={ringSize} />
+          </div>
+        )}
       </div>
 
       {/* Arriba: cerrar y controles de calidad */}
