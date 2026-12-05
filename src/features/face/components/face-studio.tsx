@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
-import dynamic from "next/dynamic";
 import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
 import { Camera, Check, ChevronRight, FileDown, History, RotateCcw, ScanFace, ShieldCheck, Trash2, TriangleAlert, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -12,12 +11,7 @@ import { FaceCamera, type Capture } from "./face-camera";
 import { SignaturePad } from "./signature-pad";
 import { classify, LM, roundFeatures } from "../geometry";
 import { CONSENT_TEXT, CUT_STYLES, PHOTO_CONSENT_TEXT, HAIR_TYPES, MEASURE_LABELS, RETENTION_OPTIONS, SHAPE_INFO, SHAPES, TRAIT_FLAGS, type Shape } from "../shapes";
-
-// three.js solo se descarga cuando se muestra la vista 3D
-const Head3D = dynamic(() => import("./head-3d"), {
-  ssr: false,
-  loading: () => <div className="grid size-full place-items-center text-xs text-white/60">Cargando vista 3D…</div>,
-});
+import { CutView } from "./cut-view";
 import { deleteFaceAnalysis, getFacePhotoUrl, saveFaceAnalysis, setFaceRetention } from "../actions";
 import { downloadReport, photoForReport } from "../export-docx";
 import type { FaceAnalysisRow } from "../queries";
@@ -252,17 +246,16 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
 
       <section className="space-y-2">
         <h3 className="px-1 text-sm font-semibold">Cortes recomendados · {info.label.toLowerCase()}</h3>
-        {/* Vista 3D del corte que se está mirando */}
+        {/* Vista del corte que se está mirando: 3D o 2D según lo que aguante el equipo */}
         <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-          <Head3D shape={confirmed} cut={CUT_STYLES[preview.name] ?? null} className="h-72 w-full sm:h-80" />
+          <CutView shape={confirmed} cut={CUT_STYLES[preview.name] ?? null} className="h-80 w-full" />
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/60">Vista 3D · rostro {info.label.toLowerCase()}</p>
+              <p className="text-[11px] uppercase tracking-wider text-white/60">Rostro {info.label.toLowerCase()}</p>
               <p className="font-semibold">{preview.name}</p>
             </div>
             {chosenCut === preview.name && <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-black"><Check className="size-3.5" /> Elegido</span>}
           </div>
-          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] text-white/55">Arrastra para girar · referencia, no foto · cabeza: L. Perry-Smith, CC BY 3.0</p>
         </div>
         <p className="px-1 text-xs text-sb-variant">Toca un corte para verlo en 3D; tócalo otra vez para marcarlo como el elegido.</p>
         {info.cuts.map((c, i) => {
@@ -491,10 +484,12 @@ function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopN
           <ul className="list-inside list-decimal space-y-0.5 text-sb-variant">{info.cuts.map((c) => <li key={c.name}>{c.name}</li>)}</ul>
         </div>
         {row.chosenCut && (
-          <div className="overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-            <p className="px-4 pt-3 text-[11px] uppercase tracking-wider text-white/60">Corte elegido</p>
-            <p className="px-4 font-semibold">{row.chosenCut}</p>
-            <Head3D shape={shape} cut={CUT_STYLES[row.chosenCut] ?? null} className="h-56 w-full" />
+          <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
+            <CutView shape={shape} cut={CUT_STYLES[row.chosenCut] ?? null} className="h-72 w-full" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-white/60">Corte elegido</p>
+              <p className="font-semibold">{row.chosenCut}</p>
+            </div>
           </div>
         )}
         {row.service && <Row k="Servicio del catálogo" v={row.service} />}

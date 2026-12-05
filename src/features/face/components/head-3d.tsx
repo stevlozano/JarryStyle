@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HEAD_SHAPES, type CutStyle } from "../shapes";
+import { hairAt, mix, sstep, type Head } from "./hair-model";
 
 /**
  * Cabeza 3D realista con el corte puesto. La cabeza es un escaneo real
@@ -22,55 +23,6 @@ const HEAD_MID = 0.375, HEAD_H = 1.25;
 /** Centro y radios del cráneo en coordenadas normalizadas (alto de la cabeza = 2) */
 const SKULL_C = new THREE.Vector3(0, -0.02, -0.1);
 const SKULL_R = new THREE.Vector3(0.8, 1.0, 0.95);
-
-const sstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-
-type Head = (typeof HEAD_SHAPES)[string];
-
-/** Grosor del pelo y si hay pelo en esa dirección del cráneo (0…1) */
-function hairAt(x: number, y: number, z: number, s: CutStyle, py = 0) {
-  const rxz = Math.hypot(x, z) || 1e-6;
-  const c = z / rxz; // 1 = frente, −1 = nuca
-  const fringe = s.fringe ?? 0;
-  let beardy = 0;
-  const line = 0.1 + 0.475 * c - 0.075 * c * c - fringe * 0.38 * Math.pow(Math.max(0, c), 4);
-  let mask = sstep(line - 0.02, line + 0.06, y);
-
-  const top = sstep(0.3, 0.85, y);
-  const yf = line + s.fadeY * (0.85 - line);
-  const side = s.hard ? (y < yf ? s.sideLow : s.sides) : mix(s.sideLow, s.sides, sstep(line, Math.max(yf, line + 0.05), y));
-  let t = mix(side, s.top, top);
-  const front = sstep(0.1, 0.8, z);
-  t += (s.lift ?? 0) * front * sstep(0.35, 0.85, y);
-  if (fringe) t = Math.max(t, s.top * 0.75 * front * sstep(line - 0.02, line + 0.2, y));
-  t += (s.back ?? 0) * sstep(0.2, -0.8, z) * sstep(0.1, 0.7, y);
-  if (s.hawk) t = mix(t, mix(side, t, Math.exp(-((x / 0.24) ** 2))), s.hawk * top);
-  if (s.part) {
-    const px = s.part * 0.5;
-    const g = Math.exp(-(((x - px) / 0.035) ** 2)) * sstep(0.25, 0.6, y) * sstep(-0.3, 0.4, z);
-    t *= (1 - 0.75 * g) * (1 + 0.22 * top * (x < px ? 1 : -0.5));
-  }
-  if (s.texture) t *= 1 + s.texture * 0.35 * Math.sin(17 * x + 3) * Math.sin(19 * y + 1) * Math.sin(23 * z + 2);
-
-  // Barba completa con patillas, dejando libre la boca
-  if (s.beard) {
-    // Medidas del escaneo: labios a y≈−0.33 (dirección), mentón a −0.6; el cuello (py < −0.85) queda libre
-    const mouth = 1 - Math.exp(-((x / 0.27) ** 4)) * Math.exp(-(((y + 0.345) / 0.05) ** 4)) * sstep(0.65, 0.8, z);
-    // Línea de la mejilla: baja en diagonal desde la patilla hasta debajo de la nariz
-    const cheek = mix(0.02, -0.25, sstep(0.25, 0.85, z));
-    const lower = sstep(cheek + 0.02, cheek - 0.06, y) * sstep(-0.35, 0.05, z);
-    const sideburn = sstep(0.7, 0.84, Math.abs(x)) * sstep(0.16, 0.04, y) * sstep(-0.05, 0.15, z);
-    const beard = Math.max(lower, sideburn) * mouth * sstep(-0.95, -0.8, py);
-    if (beard > mask) { mask = beard; t = Math.max(t * (1 - beard), 0.09 * beard); beardy = beard; }
-  }
-  // El borde de adelante se adelgaza (no termina en escalón) y todo a escala de la cabeza escaneada
-  t *= mix(0.3, 1, sstep(line, line + 0.22, y)) * 0.72;
-  return { t: Math.max(0, t), mask, beard: beardy };
-}
 
 /** Textura de mechones (relieve y variación de tono) dibujada en un canvas: no se descarga nada */
 function strandTexture() {
@@ -278,8 +230,20 @@ function buildStrands(roots: Roots, head: Head, style: CutStyle | null) {
   return { strands, scol };
 }
 
-export default function Head3D({ shape, cut, className }: { shape: string; cut: CutStyle | null; className?: string }) {
+type Props = {
+  shape: string;
+  cut: CutStyle | null;
+  className?: string;
+  /** "lite": menos hebras y menos resolución para equipos medianos */
+  quality?: "full" | "lite";
+  /** Se llama una vez si el 3D va lento de verdad en este equipo (menos de ~22 cuadros por segundo) */
+  onSlow?: () => void;
+};
+
+export default function Head3D({ shape, cut, className, quality = "full", onSlow }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const slowRef = useRef(onSlow);
+  useEffect(() => { slowRef.current = onSlow; }, [onSlow]);
   const want = useRef({ shape, cut });
   const api = useRef<{ set: (shape: string, cut: CutStyle | null) => void } | null>(null);
 
@@ -287,7 +251,7 @@ export default function Head3D({ shape, cut, className }: { shape: string; cut: 
     const el = host.current!;
     let disposed = false;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === "lite" ? 1.25 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     el.appendChild(renderer.domElement);
@@ -355,7 +319,7 @@ export default function Head3D({ shape, cut, className }: { shape: string; cut: 
       group.add(headMesh, hairMesh);
 
       // Hebras de pelo: menos en equipos modestos para que vaya fluido
-      const count = (navigator.hardwareConcurrency ?? 4) <= 4 ? 14000 : 26000;
+      const count = quality === "lite" ? 9000 : 26000;
       const roots = sampleRoots(base, normals, geo.index!.array, count);
       const strandGeo = new THREE.BufferGeometry();
       const P = SEGS + 1;
@@ -433,9 +397,21 @@ export default function Head3D({ shape, cut, className }: { shape: string; cut: 
       const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
       io.observe(el);
 
+      // Medidor de fluidez: tras calentar, mide ~2 s de cuadros; si va lento, avisa una sola vez
+      const frames: number[] = [];
+      let last = 0, warm = 0, judged = false;
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop);
-        if (!visible) return;
+        if (!visible || document.hidden) { last = 0; return; }
+        if (!judged) {
+          if (last && ++warm > 20) frames.push(now - last);
+          last = now;
+          if (frames.length >= 120) {
+            judged = true;
+            const sorted = [...frames].sort((a, b) => a - b);
+            if (sorted[sorted.length >> 1] > 45) slowRef.current?.();
+          }
+        }
         if (progress < 1) {
           progress = Math.min(1, (now - t0) / DURATION);
           apply(1 - Math.pow(1 - progress, 3));
@@ -480,6 +456,7 @@ export default function Head3D({ shape, cut, className }: { shape: string; cut: 
       renderer.dispose();
       renderer.domElement.remove();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la calidad se fija al montar (cambiarla remonta la vista)
   }, []);
 
   useEffect(() => {
