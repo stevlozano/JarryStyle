@@ -1,5 +1,5 @@
 import "server-only";
-import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectsCommand, GetBucketCorsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /**
@@ -73,4 +73,38 @@ export async function purgeOlderThan(prefix: string, ms: number) {
   } while (token);
   await deleteKeys(old);
   return old.length;
+}
+
+/**
+ * Diagnóstico sin datos sensibles: prueba la conexión real al bucket y si su CORS deja subir desde la app.
+ * Las causas típicas: ID de cuenta y Access Key intercambiados, bucket mal escrito o CORS sin el dominio.
+ */
+export async function r2Diagnose(appOrigin: string | null) {
+  if (!r2Enabled()) return { conexion: "sin configurar" };
+  const e = env();
+  if (!/^[0-9a-f]{32}$/.test(e.account ?? "")) return { conexion: "error", pista: "R2_ACCOUNT_ID no parece un ID de cuenta (32 letras/números)" };
+  try {
+    await s3().send(new ListObjectsV2Command({ Bucket: e.bucket, MaxKeys: 1 }));
+  } catch (err) {
+    const x = err as { name?: string; code?: string; $metadata?: { httpStatusCode?: number } };
+    const name = x.name ?? x.code ?? "desconocido";
+    const pista =
+      name === "InvalidAccessKeyId" || name === "SignatureDoesNotMatch" || x.$metadata?.httpStatusCode === 403
+        ? "R2 rechazó las llaves: revisa que R2_ACCOUNT_ID sea el ID de la cuenta y R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY las del token (no intercambiados)"
+        : name === "NoSuchBucket" ? "el bucket R2_BUCKET no existe en esa cuenta"
+        : name === "ENOTFOUND" || name === "TypeError" ? "no existe esa cuenta: R2_ACCOUNT_ID está mal (¿intercambiado con la Access Key?)"
+        : "no se pudo conectar al bucket";
+    return { conexion: "error", codigo: name, pista };
+  }
+  let cors = "sin revisar";
+  try {
+    const r = await s3().send(new GetBucketCorsCommand({ Bucket: e.bucket }));
+    const rules = r.CORSRules ?? [];
+    const allows = (origin: string) => rules.some((x) => x.AllowedMethods?.includes("PUT") && x.AllowedOrigins?.some((o) => o === "*" || o === origin));
+    cors = !appOrigin ? "ok (hay reglas)" : allows(appOrigin) ? "ok" : `falta permitir PUT desde ${appOrigin}`;
+  } catch (err) {
+    const name = (err as { name?: string }).name ?? "";
+    cors = name === "NoSuchCORSConfiguration" ? "el bucket no tiene CORS: el navegador bloqueará las subidas" : "no se pudo leer (el token quizá no tiene permiso de leerlo)";
+  }
+  return { conexion: "ok", cors };
 }

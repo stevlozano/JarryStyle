@@ -313,8 +313,9 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
       </section>
 
       <section className="sb-card space-y-4 p-5">
-        <h3 className="text-sm font-semibold">Cabello {consent.ai ? "(la IA propone, el barbero confirma)" : "(lo marca el barbero)"}</h3>
+        <h3 className="text-sm font-semibold">{consent.ai ? "Tipo de cabello · lo detecta la IA" : "Cabello (lo marca el barbero)"}</h3>
         {consent.ai && <HairCard hair={ai.hair} />}
+        {consent.ai && <p className="text-xs text-sb-variant">{ai.hair.status === "ok" ? "Ya quedó marcado según la IA. Solo cámbialo si se equivocó:" : "Mientras tanto, o si la IA no pudo, márcalo aquí:"}</p>}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {HAIR_TYPES.map((t) => (
             <Chip key={t.value} on={hairType === t.value} onClick={() => setHairType(hairType === t.value ? "" : t.value)}>{t.label}</Chip>
@@ -576,12 +577,12 @@ function HairCard({ hair }: { hair: ReturnType<typeof useFaceAi>["hair"] }) {
   if (hair.status !== "ok") return null;
   const h: HairReading = hair.data;
   const items: [string, string][] = [
-    ["Tipo", HAIR_TYPES.find((t) => t.value === h.textura)?.label ?? h.textura],
     ["Grosor", h.grosor], ["Cantidad", h.densidad], ["Largo", h.largo], ["Color", h.color],
   ];
   return (
     <div className="space-y-3 rounded-box bg-sb-low p-4">
       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sb-variant"><Sparkles className="size-3.5" /> Detectado por IA</p>
+      <p className="font-display text-4xl leading-none">{HAIR_TYPES.find((t) => t.value === h.textura)?.label ?? h.textura}</p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         {items.map(([k, v]) => (
           <div key={k}><dt className="text-xs text-sb-variant">{k}</dt><dd className="font-semibold first-letter:uppercase">{v}</dd></div>

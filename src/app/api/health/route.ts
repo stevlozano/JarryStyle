@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/server/db";
+import { r2Diagnose } from "@/server/storage/r2";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,10 @@ export async function GET(req: Request) {
     }
   }
 
+  let origin: string | null = null;
+  try { origin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : null; } catch { /* inválida */ }
+  const fotosR2 = await r2Diagnose(origin).catch(() => ({ conexion: "error", pista: "falló la prueba" }));
+
   const ok = Object.entries(checks).every(([k, v]) => k === "DATABASE_URL_pooler" || String(v).startsWith("ok")) && database.tablas_creadas === "sí";
-  return Response.json({ ok, variables: checks, base_de_datos: database }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ok, variables: checks, base_de_datos: database, fotos_r2: fotosR2 }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }
