@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AiError, editHaircut } from "@/server/ai/gemini";
+import { AiError, editHaircut } from "@/server/ai";
 import { haircutPrompt } from "@/features/face/cut-prompts";
 import { photoForAi } from "../ai-guard";
 
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if (!p.success) return Response.json({ error: "Datos no válidos" }, { status: 400 });
   const prompt = haircutPrompt(p.data.cut, p.data.texture, p.data.color);
   if (!prompt) return Response.json({ error: "Corte desconocido" }, { status: 400 });
-  const r = await photoForAi(p.data.key);
+  const r = await photoForAi(p.data.key, "simulate");
   if (r.error) return r.error;
   try {
     const image = await editHaircut(r.photo.bytes, r.photo.contentType, prompt);

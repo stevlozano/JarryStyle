@@ -1,4 +1,5 @@
 import "server-only";
+import { AiError } from "./errors";
 
 /**
  * Google Gemini (API REST, sin SDK). La llave vive solo en el servidor (GEMINI_API_KEY).
@@ -13,7 +14,6 @@ const IMAGE_MODELS = () => [process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-
 
 export const geminiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
 
-export class AiError extends Error {}
 
 type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
 type GenResponse = { candidates?: { content?: { parts?: Part[] }; finishReason?: string }[]; promptFeedback?: { blockReason?: string }; error?: { code: number; message: string; status: string } };
