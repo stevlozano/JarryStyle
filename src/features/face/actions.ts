@@ -75,3 +75,11 @@ export async function getFacePhotoUrl(id: string): Promise<ActionResult<{ url: s
   if (!row?.photoKey) return { ok: false, error: "Este análisis no tiene foto" };
   return { ok: true, data: { url: await signRead(row.photoKey) } };
 }
+
+/** Borra la foto temporal que se subió solo para la IA (el cliente no aceptó guardarla) */
+export async function discardTempPhoto(key: string): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  if (!new RegExp(`^face-tmp/${admin.id}/[\\w-]+\\.(jpg|webp)$`).test(key)) return { ok: false, error: "Foto no válida" };
+  await deleteKeys([key]);
+  return { ok: true };
+}

@@ -1,6 +1,7 @@
 import { dispatchDueReminders, purgeExpired } from "@/features/notifications/dispatch";
 import { runPlanReminders } from "@/features/plans/reminders";
 import { purgeExpiredFaceAnalyses } from "@/features/face/queries";
+import { purgeOlderThan } from "@/server/storage/r2";
 
 // Siempre al momento (nunca en caché) y con margen para enviar muchas notificaciones
 export const dynamic = "force-dynamic";
@@ -18,5 +19,7 @@ export async function GET(req: Request) {
   await purgeExpired();
   // Análisis faciales vencidos: se borran solos (Ley 29733, plazo elegido en el analizador)
   const faceExpired = await purgeExpiredFaceAnalyses();
-  return Response.json({ sent, planNotices, faceExpired }, { headers: { "Cache-Control": "no-store" } });
+  // Fotos que se subieron solo para la IA y quedaron sueltas (se cerró la app antes de terminar)
+  const faceTmp = await purgeOlderThan("face-tmp/", 24 * 3_600_000).catch((e) => { console.error("Limpieza face-tmp:", e); return -1; });
+  return Response.json({ sent, planNotices, faceExpired, faceTmp }, { headers: { "Cache-Control": "no-store" } });
 }

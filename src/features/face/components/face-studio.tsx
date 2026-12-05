@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
-import { Camera, Check, ChevronRight, FileDown, History, RotateCcw, ScanFace, ShieldCheck, Trash2, TriangleAlert, UserRound } from "lucide-react";
+import { Camera, Check, ChevronRight, FileDown, History, LoaderCircle, RotateCcw, ScanFace, ShieldCheck, Sparkles, Trash2, TriangleAlert, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { notify } from "@/lib/notify";
 import { DetailSheet } from "@/components/ui/detail-sheet";
@@ -10,15 +10,18 @@ import { SelectField } from "@/components/ui/select-field";
 import { FaceCamera, type Capture } from "./face-camera";
 import { SignaturePad } from "./signature-pad";
 import { classify, LM, roundFeatures } from "../geometry";
-import { CONSENT_TEXT, CUT_STYLES, PHOTO_CONSENT_TEXT, HAIR_TYPES, MEASURE_LABELS, RETENTION_OPTIONS, SHAPE_INFO, SHAPES, TRAIT_FLAGS, type Shape } from "../shapes";
-import { CutView } from "./cut-view";
+import { AI_CONSENT_TEXT, CONSENT_TEXT, PHOTO_CONSENT_TEXT, HAIR_TYPES, MEASURE_LABELS, RETENTION_OPTIONS, SHAPE_INFO, SHAPES, TRAIT_FLAGS, type Shape } from "../shapes";
+import { CutPreview } from "./cut-preview";
+import { CutReference } from "./cut-reference";
+import { useFaceAi, type HairReading } from "./use-face-ai";
+import { uploadPhoto } from "./upload-photo";
 import { deleteFaceAnalysis, getFacePhotoUrl, saveFaceAnalysis, setFaceRetention } from "../actions";
 import { downloadReport, photoForReport } from "../export-docx";
 import type { FaceAnalysisRow } from "../queries";
 
 type ClientOpt = { id: string; name: string; phone: string };
 type ServiceOpt = { id: string; name: string };
-type Props = { clients: ClientOpt[]; services: ServiceOpt[]; history: FaceAnalysisRow[]; retentionDays: number; shopName: string; photosEnabled: boolean };
+type Props = { clients: ClientOpt[]; services: ServiceOpt[]; history: FaceAnalysisRow[]; retentionDays: number; shopName: string; photosEnabled: boolean; aiEnabled: boolean };
 
 /** Contorno del rostro en la malla de MediaPipe (en orden) */
 const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
@@ -26,7 +29,7 @@ const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 39
 const shortDate = (d: Date) => new Date(d).toLocaleDateString("es-PE", { day: "numeric", month: "short" });
 const daysLeft = (d: Date) => Math.max(0, Math.ceil((new Date(d).getTime() - Date.now()) / 86_400_000));
 
-export function FaceStudio({ clients, services, history, retentionDays, shopName, photosEnabled }: Props) {
+export function FaceStudio({ clients, services, history, retentionDays, shopName, photosEnabled, aiEnabled }: Props) {
   const [tab, setTab] = useState<"nuevo" | "historial">("nuevo");
   return (
     <div className="mx-auto max-w-2xl">
@@ -38,14 +41,14 @@ export function FaceStudio({ clients, services, history, retentionDays, shopName
           </button>
         ))}
       </div>
-      {tab === "nuevo" ? <NewAnalysis clients={clients} services={services} shopName={shopName} photosEnabled={photosEnabled} /> : <HistoryList history={history} retentionDays={retentionDays} shopName={shopName} />}
+      {tab === "nuevo" ? <NewAnalysis clients={clients} services={services} shopName={shopName} photosEnabled={photosEnabled} aiEnabled={aiEnabled} /> : <HistoryList history={history} retentionDays={retentionDays} shopName={shopName} />}
     </div>
   );
 }
 
 /* ───────────── Nuevo análisis ───────────── */
 
-function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props, "history" | "retentionDays">) {
+function NewAnalysis({ clients, services, shopName, photosEnabled, aiEnabled }: Omit<Props, "history" | "retentionDays">) {
   const [clientName, setClientName] = useState("");
   const [clientId, setClientId] = useState<string | null>(null);
   const [minor, setMinor] = useState(false);
@@ -53,6 +56,7 @@ function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props,
   const [accepted, setAccepted] = useState(false);
   const [signature, setSignature] = useState<string | null>(null);
   const [keepPhoto, setKeepPhoto] = useState(false);
+  const [useAi, setUseAi] = useState(false);
   const [consentAt, setConsentAt] = useState<Date | null>(null);
   const [camera, setCamera] = useState(false);
   const [capture, setCapture] = useState<Capture | null>(null);
@@ -68,14 +72,14 @@ function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props,
 
   const onCapture = useCallback((c: Capture) => { setCapture(c); setCamera(false); }, []);
   const reset = () => {
-    setCapture(null); setClientName(""); setClientId(null); setMinor(false); setGuardian(""); setAccepted(false); setSignature(null); setConsentAt(null); setKeepPhoto(false);
+    setCapture(null); setClientName(""); setClientId(null); setMinor(false); setGuardian(""); setAccepted(false); setSignature(null); setConsentAt(null); setKeepPhoto(false); setUseAi(false);
   };
 
   if (capture && consentAt)
     return (
       <Result
         capture={capture} services={services} shopName={shopName}
-        client={{ id: clientId, name: clientName.trim() }} consent={{ name: consentName, at: consentAt, signature, keepPhoto: photosEnabled && keepPhoto }}
+        client={{ id: clientId, name: clientName.trim() }} consent={{ name: consentName, at: consentAt, signature, keepPhoto: photosEnabled && keepPhoto, ai: aiEnabled && useAi }}
         onRetake={() => { setCapture(null); setCamera(true); }} onNew={reset}
       />
     );
@@ -126,13 +130,22 @@ function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props,
             <Toggle checked={keepPhoto} onChange={setKeepPhoto} label="Guardar también la foto" hint="Opcional · almacenamiento privado" />
           </>
         )}
+        {aiEnabled && (
+          <>
+            <p className="px-1 text-xs leading-relaxed text-sb-variant">{AI_CONSENT_TEXT}</p>
+            <Toggle checked={useAi} onChange={setUseAi} label="Simular el corte con IA" hint="Lee su tipo de cabello y le muestra el corte en su foto" />
+          </>
+        )}
         <SignaturePad onChange={setSignature} />
       </section>
 
       <Button className="h-14 w-full rounded-full text-base font-semibold" isDisabled={!canStart} onPress={() => { setConsentAt(new Date()); setCamera(true); }}>
         <Camera className="size-5" /> Abrir cámara
       </Button>
-      <p className="px-2 text-center text-xs text-sb-variant">La foto se procesa en este equipo. {keepPhoto ? "Se guardará en privado porque el cliente lo aceptó." : "No se guarda: solo las medidas."}</p>
+      <p className="px-2 text-center text-xs text-sb-variant">
+        {useAi && aiEnabled ? "La forma del rostro se mide en este equipo; para la simulación la foto pasa por la IA de Google." : "La foto se procesa en este equipo."}{" "}
+        {keepPhoto ? "Se guardará en privado porque el cliente lo aceptó." : "No se guarda: solo las medidas."}
+      </p>
 
       {camera && <FaceCamera onCapture={onCapture} onClose={() => setCamera(false)} />}
     </div>
@@ -141,7 +154,7 @@ function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props,
 
 function Result({ capture, services, shopName, client, consent, onRetake, onNew }: {
   capture: Capture; services: ServiceOpt[]; shopName: string;
-  client: { id: string | null; name: string }; consent: { name: string; at: Date; signature: string | null; keepPhoto: boolean };
+  client: { id: string | null; name: string }; consent: { name: string; at: Date; signature: string | null; keepPhoto: boolean; ai: boolean };
   onRetake: () => void; onNew: () => void;
 }) {
   const cls = useMemo(() => classify(capture.features), [capture]);
@@ -151,7 +164,16 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [serviceId, setServiceId] = useState("");
   const [notes, setNotes] = useState("");
-  // Corte que se ve en 3D y corte que elige el barbero (de los recomendados para la forma confirmada)
+  const ai = useFaceAi(capture.image, consent.ai, consent.keepPhoto);
+  // La IA propone el tipo de cabello; el barbero puede cambiarlo
+  const reading = ai.hair.status === "ok" ? ai.hair.data : null;
+  useEffect(() => {
+    if (!reading) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- llega una sola vez, cuando responde la IA
+    setHairType((t) => t || reading.textura);
+    setFlags((f) => ({ ...f, ...(reading.entradas ? { entradas: true } : {}), ...(reading.remolino ? { remolino: true } : {}) }));
+  }, [reading]);
+  // Corte que se ve en la vista y corte que elige el barbero (de los recomendados para la forma confirmada)
   const [previewName, setPreviewName] = useState<string | null>(null);
   const [chosenName, setChosenName] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ id: string; expiresAt: Date } | null>(null);
@@ -166,7 +188,9 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
     start(async () => {
       let photoKey: string | null = null;
       let photoError: string | null = null;
-      if (consent.keepPhoto) {
+      if (consent.keepPhoto && ai.photoKey?.startsWith("face/")) {
+        photoKey = ai.photoKey; // ya se subió para la IA
+      } else if (consent.keepPhoto) {
         // Si la foto no sube, el análisis igual se guarda (sin foto) y se avisa el motivo
         try {
           photoKey = await uploadPhoto(capture.image);
@@ -246,9 +270,11 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
 
       <section className="space-y-2">
         <h3 className="px-1 text-sm font-semibold">Cortes recomendados · {info.label.toLowerCase()}</h3>
-        {/* Vista del corte que se está mirando: 3D o 2D según lo que aguante el equipo */}
+        {/* Vista del corte: en la foto del cliente (IA) o foto real de referencia */}
         <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-          <CutView shape={confirmed} cut={CUT_STYLES[preview.name] ?? null} cutName={preview.name} className="h-80 w-full" />
+          <CutPreview ai={consent.ai} cutName={preview.name} photo={capture.image} sim={ai.sims[preview.name]}
+            canSimulate={!!ai.photoKey} aiNote={ai.upload.status === "error" ? `No se pudo preparar la foto para la IA: ${ai.upload.error}` : null}
+            onSimulate={() => ai.simulate(preview.name)} className="h-[26rem] w-full" />
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
             <div>
               <p className="text-[11px] uppercase tracking-wider text-white/60">Rostro {info.label.toLowerCase()}</p>
@@ -257,7 +283,7 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
             {chosenCut === preview.name && <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-black"><Check className="size-3.5" /> Elegido</span>}
           </div>
         </div>
-        <p className="px-1 text-xs text-sb-variant">Toca un corte para verlo en 3D; tócalo otra vez para marcarlo como el elegido.</p>
+        <p className="px-1 text-xs text-sb-variant">Toca un corte para verlo{consent.ai ? " (en su foto o de referencia)" : ""}; tócalo otra vez para marcarlo como el elegido.</p>
         {info.cuts.map((c, i) => {
           const isChosen = chosenCut === c.name;
           const isPreview = preview.name === c.name;
@@ -287,7 +313,8 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
       </section>
 
       <section className="sb-card space-y-4 p-5">
-        <h3 className="text-sm font-semibold">Cabello (lo marca el barbero)</h3>
+        <h3 className="text-sm font-semibold">Cabello {consent.ai ? "(la IA propone, el barbero confirma)" : "(lo marca el barbero)"}</h3>
+        {consent.ai && <HairCard hair={ai.hair} />}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {HAIR_TYPES.map((t) => (
             <Chip key={t.value} on={hairType === t.value} onClick={() => setHairType(hairType === t.value ? "" : t.value)}>{t.label}</Chip>
@@ -485,7 +512,7 @@ function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopN
         </div>
         {row.chosenCut && (
           <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-            <CutView shape={shape} cut={CUT_STYLES[row.chosenCut] ?? null} cutName={row.chosenCut} className="h-72 w-full" />
+            <CutReference cutName={row.chosenCut} className="h-72 w-full" />
             <div className="pointer-events-none absolute inset-x-0 top-0 p-4">
               <p className="text-[11px] uppercase tracking-wider text-white/60">Corte elegido</p>
               <p className="font-semibold">{row.chosenCut}</p>
@@ -541,24 +568,26 @@ function Toggle({ checked, onChange, label, hint, strong }: { checked: boolean; 
   );
 }
 
-
-/** Sube la foto directo a R2 con un permiso firmado de 5 minutos; el servidor no recibe el archivo */
-async function uploadPhoto(dataUrl: string) {
-  const blob = await (await fetch(dataUrl)).blob();
-  const res = await fetch("/api/face/photo-upload", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contentType: blob.type, size: blob.size }),
-  });
-  const sign = (await res.json()) as { url?: string; key?: string; error?: string };
-  if (!res.ok || !sign.url || !sign.key) throw new Error(sign.error ?? "No se pudo preparar la subida de la foto");
-  let put: Response;
-  try {
-    put = await fetch(sign.url, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } });
-  } catch {
-    // fetch solo lanza cuando el navegador bloquea la respuesta: casi siempre es el CORS del bucket
-    throw new Error("el bucket de R2 bloqueó la subida (revisa su CORS)");
-  }
-  if (!put.ok) throw new Error(`R2 rechazó la foto (error ${put.status})`);
-  return sign.key;
+/** Lo que la IA leyó del cabello */
+function HairCard({ hair }: { hair: ReturnType<typeof useFaceAi>["hair"] }) {
+  if (hair.status === "loading")
+    return <p className="flex items-center gap-2 rounded-box bg-sb-low p-4 text-sm text-sb-variant"><LoaderCircle className="size-4 animate-spin" /> La IA está mirando su cabello…</p>;
+  if (hair.status === "error") return <p className="rounded-box bg-sb-low p-4 text-sm text-sb-variant">No se pudo leer el cabello con IA: {hair.error}. Márcalo a mano.</p>;
+  if (hair.status !== "ok") return null;
+  const h: HairReading = hair.data;
+  const items: [string, string][] = [
+    ["Tipo", HAIR_TYPES.find((t) => t.value === h.textura)?.label ?? h.textura],
+    ["Grosor", h.grosor], ["Cantidad", h.densidad], ["Largo", h.largo], ["Color", h.color],
+  ];
+  return (
+    <div className="space-y-3 rounded-box bg-sb-low p-4">
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sb-variant"><Sparkles className="size-3.5" /> Detectado por IA</p>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+        {items.map(([k, v]) => (
+          <div key={k}><dt className="text-xs text-sb-variant">{k}</dt><dd className="font-semibold first-letter:uppercase">{v}</dd></div>
+        ))}
+      </dl>
+      {h.nota && <p className="text-sm leading-relaxed text-sb-variant">{h.nota}</p>}
+    </div>
+  );
 }

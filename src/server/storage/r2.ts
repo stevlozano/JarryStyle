@@ -1,5 +1,5 @@
 import "server-only";
-import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /**
@@ -50,4 +50,27 @@ export async function deleteKeys(keys: string[]) {
   for (let i = 0; i < keys.length; i += 1000) {
     await s3().send(new DeleteObjectsCommand({ Bucket: env().bucket, Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }));
   }
+}
+
+/** Lee un archivo del bucket en el servidor (para mandarlo a la IA). Tope de tamaño por seguridad */
+export async function readObject(key: string, maxBytes = 4 * 1024 * 1024) {
+  const r = await s3().send(new GetObjectCommand({ Bucket: env().bucket, Key: key }));
+  const bytes = await r.Body!.transformToByteArray();
+  if (bytes.byteLength > maxBytes) throw new Error("Archivo demasiado grande");
+  return { bytes, contentType: r.ContentType ?? "image/jpeg" };
+}
+
+/** Borra los archivos de una carpeta que tengan más de cierta antigüedad (limpieza de temporales) */
+export async function purgeOlderThan(prefix: string, ms: number) {
+  if (!r2Enabled()) return 0;
+  const limit = Date.now() - ms;
+  const old: string[] = [];
+  let token: string | undefined;
+  do {
+    const r = await s3().send(new ListObjectsV2Command({ Bucket: env().bucket, Prefix: prefix, ContinuationToken: token }));
+    for (const o of r.Contents ?? []) if (o.Key && o.LastModified && o.LastModified.getTime() < limit) old.push(o.Key);
+    token = r.IsTruncated ? r.NextContinuationToken : undefined;
+  } while (token);
+  await deleteKeys(old);
+  return old.length;
 }
