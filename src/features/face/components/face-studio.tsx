@@ -262,7 +262,7 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
             </div>
             {chosenCut === preview.name && <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-black"><Check className="size-3.5" /> Elegido</span>}
           </div>
-          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] text-white/55">Arrastra para girar · es una maqueta ilustrativa</p>
+          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] text-white/55">Arrastra para girar · referencia, no foto · cabeza: L. Perry-Smith, CC BY 3.0</p>
         </div>
         <p className="px-1 text-xs text-sb-variant">Toca un corte para verlo en 3D; tócalo otra vez para marcarlo como el elegido.</p>
         {info.cuts.map((c, i) => {
