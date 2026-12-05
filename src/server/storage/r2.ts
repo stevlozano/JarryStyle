@@ -1,0 +1,49 @@
+import "server-only";
+import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+/**
+ * Cloudflare R2 (API compatible con S3). El servidor nunca recibe los archivos:
+ * solo firma permisos cortos y el navegador sube o lee directo del bucket.
+ * Sin las 4 variables de entorno, r2Enabled() es false y la app sigue sin fotos.
+ */
+const env = () => ({
+  account: process.env.R2_ACCOUNT_ID,
+  key: process.env.R2_ACCESS_KEY_ID,
+  secret: process.env.R2_SECRET_ACCESS_KEY,
+  bucket: process.env.R2_BUCKET,
+});
+
+export const r2Enabled = () => Object.values(env()).every(Boolean);
+
+let client: S3Client | null = null;
+function s3() {
+  const e = env();
+  if (!r2Enabled()) throw new Error("R2 no está configurado (faltan R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY o R2_BUCKET)");
+  client ??= new S3Client({
+    region: "auto",
+    endpoint: `https://${e.account}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: e.key!, secretAccessKey: e.secret! },
+  });
+  return client;
+}
+
+/** URL PUT firmada por 5 minutos, fijando tipo y peso exactos del archivo */
+export function signUpload(key: string, contentType: string, size: number) {
+  return getSignedUrl(s3(), new PutObjectCommand({ Bucket: env().bucket, Key: key, ContentType: contentType, ContentLength: size }), {
+    expiresIn: 300,
+    signableHeaders: new Set(["content-type", "content-length"]),
+  });
+}
+
+/** URL GET firmada de corta duración para archivos privados */
+export function signRead(key: string, seconds = 300) {
+  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: env().bucket, Key: key }), { expiresIn: seconds });
+}
+
+export async function deleteKeys(keys: string[]) {
+  if (!keys.length || !r2Enabled()) return;
+  for (let i = 0; i < keys.length; i += 1000) {
+    await s3().send(new DeleteObjectsCommand({ Bucket: env().bucket, Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }));
+  }
+}

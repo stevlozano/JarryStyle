@@ -21,6 +21,7 @@ const sections: NavSection[] = [
     items: [
       { href: "/adminbarber/reservas", label: "Agenda", icon: "calendar", mobile: true },
       { href: "/adminbarber/clientes", label: "Clientes", icon: "users" },
+      { href: "/adminbarber/analizador", label: "Analizador", icon: "face" },
     ],
   },
   {

@@ -1,0 +1,509 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
+import { Camera, Check, ChevronRight, FileDown, History, RotateCcw, ScanFace, ShieldCheck, Trash2, TriangleAlert, UserRound } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { notify } from "@/lib/notify";
+import { DetailSheet } from "@/components/ui/detail-sheet";
+import { SelectField } from "@/components/ui/select-field";
+import { FaceCamera, type Capture } from "./face-camera";
+import { SignaturePad } from "./signature-pad";
+import { classify, LM, roundFeatures } from "../geometry";
+import { CONSENT_TEXT, PHOTO_CONSENT_TEXT, HAIR_TYPES, MEASURE_LABELS, RETENTION_OPTIONS, SHAPE_INFO, SHAPES, TRAIT_FLAGS, type Shape } from "../shapes";
+import { deleteFaceAnalysis, getFacePhotoUrl, saveFaceAnalysis, setFaceRetention } from "../actions";
+import { downloadReport, photoForReport } from "../export-docx";
+import type { FaceAnalysisRow } from "../queries";
+
+type ClientOpt = { id: string; name: string; phone: string };
+type ServiceOpt = { id: string; name: string };
+type Props = { clients: ClientOpt[]; services: ServiceOpt[]; history: FaceAnalysisRow[]; retentionDays: number; shopName: string; photosEnabled: boolean };
+
+/** Contorno del rostro en la malla de MediaPipe (en orden) */
+const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+
+const shortDate = (d: Date) => new Date(d).toLocaleDateString("es-PE", { day: "numeric", month: "short" });
+const daysLeft = (d: Date) => Math.max(0, Math.ceil((new Date(d).getTime() - Date.now()) / 86_400_000));
+
+export function FaceStudio({ clients, services, history, retentionDays, shopName, photosEnabled }: Props) {
+  const [tab, setTab] = useState<"nuevo" | "historial">("nuevo");
+  return (
+    <div className="mx-auto max-w-2xl">
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-sb-container p-1" role="tablist">
+        {([["nuevo", "Nuevo análisis", ScanFace], ["historial", `Historial (${history.length})`, History]] as const).map(([k, label, Icon]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={cn("flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all", tab === k ? "bg-sb-surface text-sb-on shadow-sm" : "text-sb-variant")}>
+            <Icon className="size-4" /> {label}
+          </button>
+        ))}
+      </div>
+      {tab === "nuevo" ? <NewAnalysis clients={clients} services={services} shopName={shopName} photosEnabled={photosEnabled} /> : <HistoryList history={history} retentionDays={retentionDays} shopName={shopName} />}
+    </div>
+  );
+}
+
+/* ───────────── Nuevo análisis ───────────── */
+
+function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props, "history" | "retentionDays">) {
+  const [clientName, setClientName] = useState("");
+  const [clientId, setClientId] = useState<string | null>(null);
+  const [minor, setMinor] = useState(false);
+  const [guardian, setGuardian] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [signature, setSignature] = useState<string | null>(null);
+  const [keepPhoto, setKeepPhoto] = useState(false);
+  const [consentAt, setConsentAt] = useState<Date | null>(null);
+  const [camera, setCamera] = useState(false);
+  const [capture, setCapture] = useState<Capture | null>(null);
+
+  const matches = useMemo(() => {
+    const q = clientName.trim().toLowerCase();
+    if (q.length < 2 || clientId) return [];
+    return clients.filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)).slice(0, 5);
+  }, [clientName, clientId, clients]);
+
+  const consentName = minor ? guardian.trim() : clientName.trim();
+  const canStart = clientName.trim().length >= 2 && accepted && consentName.length >= 2;
+
+  const onCapture = useCallback((c: Capture) => { setCapture(c); setCamera(false); }, []);
+  const reset = () => {
+    setCapture(null); setClientName(""); setClientId(null); setMinor(false); setGuardian(""); setAccepted(false); setSignature(null); setConsentAt(null); setKeepPhoto(false);
+  };
+
+  if (capture && consentAt)
+    return (
+      <Result
+        capture={capture} services={services} shopName={shopName}
+        client={{ id: clientId, name: clientName.trim() }} consent={{ name: consentName, at: consentAt, signature, keepPhoto: photosEnabled && keepPhoto }}
+        onRetake={() => { setCapture(null); setCamera(true); }} onNew={reset}
+      />
+    );
+
+  return (
+    <div className="space-y-4">
+      <section className="sb-card space-y-4 p-5">
+        <StepTitle n={1} title="Cliente" />
+        <div className="relative">
+          <TextField value={clientName} onChange={(v) => { setClientName(v); setClientId(null); }}>
+            <Label>Nombre del cliente</Label>
+            <Input placeholder="Escribe o busca un cliente registrado" autoComplete="off" className="h-12 text-base" />
+          </TextField>
+          {clientId && <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-sb-variant"><Check className="size-3.5" /> Cliente registrado</p>}
+          {matches.length > 0 && (
+            <ul className="mt-2 overflow-hidden rounded-3xl border border-sb-line bg-sb-surface">
+              {matches.map((c) => (
+                <li key={c.id}>
+                  <button type="button" onClick={() => { setClientName(c.name); setClientId(c.id); }} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left active:bg-sb-low">
+                    <UserRound className="size-4 text-sb-variant" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                    <span className="text-sm tabular-nums text-sb-variant">{c.phone}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <Toggle checked={minor} onChange={setMinor} label="Es menor de edad" hint="Firma su padre, madre o tutor" />
+        {minor && (
+          <TextField value={guardian} onChange={setGuardian}>
+            <Label>Nombre del padre, madre o tutor</Label>
+            <Input className="h-12 text-base" />
+          </TextField>
+        )}
+      </section>
+
+      <section className="sb-card space-y-4 p-5">
+        <StepTitle n={2} title="Consentimiento" />
+        <p className="rounded-3xl bg-sb-low p-4 text-sm leading-relaxed text-sb-variant">
+          <ShieldCheck className="mb-1 mr-1.5 inline size-4 text-sb-on" />
+          {CONSENT_TEXT}
+        </p>
+        <Toggle checked={accepted} onChange={setAccepted} label={minor ? "El tutor acepta" : "El cliente acepta"} hint="Obligatorio para usar la cámara" strong />
+        {photosEnabled && (
+          <>
+            <p className="px-1 text-xs leading-relaxed text-sb-variant">{PHOTO_CONSENT_TEXT}</p>
+            <Toggle checked={keepPhoto} onChange={setKeepPhoto} label="Guardar también la foto" hint="Opcional · almacenamiento privado" />
+          </>
+        )}
+        <SignaturePad onChange={setSignature} />
+      </section>
+
+      <Button className="h-14 w-full rounded-full text-base font-semibold" isDisabled={!canStart} onPress={() => { setConsentAt(new Date()); setCamera(true); }}>
+        <Camera className="size-5" /> Abrir cámara
+      </Button>
+      <p className="px-2 text-center text-xs text-sb-variant">La foto se procesa en este equipo. {keepPhoto ? "Se guardará en privado porque el cliente lo aceptó." : "No se guarda: solo las medidas."}</p>
+
+      {camera && <FaceCamera onCapture={onCapture} onClose={() => setCamera(false)} />}
+    </div>
+  );
+}
+
+function Result({ capture, services, shopName, client, consent, onRetake, onNew }: {
+  capture: Capture; services: ServiceOpt[]; shopName: string;
+  client: { id: string | null; name: string }; consent: { name: string; at: Date; signature: string | null; keepPhoto: boolean };
+  onRetake: () => void; onNew: () => void;
+}) {
+  const cls = useMemo(() => classify(capture.features), [capture]);
+  const measures = useMemo(() => roundFeatures(capture.features), [capture]);
+  const [confirmed, setConfirmed] = useState<Shape>(cls.shape);
+  const [hairType, setHairType] = useState<string>("");
+  const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [serviceId, setServiceId] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saved, setSaved] = useState<{ id: string; expiresAt: Date } | null>(null);
+  const [pending, start] = useTransition();
+  const [exporting, setExporting] = useState(false);
+  const info = SHAPE_INFO[confirmed];
+  const traits = { ...(hairType ? { hairType } : {}), ...Object.fromEntries(Object.entries(flags).filter(([, v]) => v)) };
+
+  const save = () =>
+    start(async () => {
+      let photoKey: string | null = null;
+      if (consent.keepPhoto) {
+        try {
+          photoKey = await uploadPhoto(capture.image);
+        } catch (e) {
+          notify({ ok: false, error: (e as Error).message || "No se pudo subir la foto" });
+          return;
+        }
+      }
+      const r = await saveFaceAnalysis({
+        photoKey,
+        clientId: client.id, clientName: client.name, shape: cls.shape, confirmedShape: confirmed, confidence: cls.confidence,
+        scores: cls.scores, measures, traits, serviceId: serviceId || null, notes: notes || null, consentName: consent.name, consentAt: consent.at,
+      });
+      if (notify(r) && r.ok && r.data) setSaved({ id: r.data.id, expiresAt: new Date(r.data.expiresAt) });
+    });
+
+  const exportWord = async () => {
+    setExporting(true);
+    try {
+      await downloadReport({
+        shopName, clientName: client.name, createdAt: consent.at, shape: cls.shape, confirmedShape: confirmed, confidence: cls.confidence,
+        scores: cls.scores, measures, traits, service: services.find((s) => s.id === serviceId)?.name ?? null, notes: notes || null,
+        consentName: consent.name, consentAt: consent.at, expiresAt: saved?.expiresAt ?? null,
+        image: { dataUrl: capture.image, width: capture.width, height: capture.height }, signature: consent.signature, photoSaved: consent.keepPhoto,
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const ranked = [...SHAPES].sort((a, b) => cls.scores[b] - cls.scores[a]);
+
+  return (
+    <div className="space-y-4">
+      {/* Cabecera oscura (como el ticket de promociones) */}
+      <section className="overflow-hidden rounded-[36px] bg-gradient-to-br from-neutral-950 via-neutral-800 to-neutral-600 text-white dark:from-neutral-700 dark:via-neutral-800 dark:to-neutral-900">
+        <div className="grid gap-5 p-5 sm:grid-cols-[200px_1fr] sm:items-center">
+          <FaceFigure capture={capture} />
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-white/60">{client.name}</p>
+            <p className="mt-1 text-sm text-white/70">Forma del rostro</p>
+            <h2 className="font-display text-6xl leading-none tracking-tight">{SHAPE_INFO[cls.shape].label}</h2>
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold">
+              {cls.confidence}% de confianza
+            </span>
+            <p className="mt-3 text-sm leading-relaxed text-white/80">{SHAPE_INFO[cls.shape].summary}</p>
+          </div>
+        </div>
+        {capture.warnings.length > 0 && (
+          <div className="space-y-1 border-t border-white/10 px-5 py-3 text-xs text-white/75">
+            {capture.warnings.map((w) => <p key={w} className="flex gap-1.5"><TriangleAlert className="size-3.5 shrink-0" />{w}</p>)}
+          </div>
+        )}
+      </section>
+
+      <section className="sb-card p-5">
+        <h3 className="mb-1 text-sm font-semibold">Confirma la forma</h3>
+        <p className="mb-3 text-xs text-sb-variant">Si no coincide con lo que ves, corrígela: este dato entrena el modelo propio.</p>
+        <div className="grid grid-cols-3 gap-2">
+          {ranked.map((s) => (
+            <button key={s} type="button" onClick={() => setConfirmed(s)} aria-pressed={confirmed === s}
+              className={cn("flex min-h-14 flex-col items-center justify-center rounded-full px-2 text-sm font-semibold transition-all active:scale-95",
+                confirmed === s ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low text-sb-on")}>
+              {SHAPE_INFO[s].label}
+              <span className={cn("text-[11px] font-medium tabular-nums", confirmed === s ? "opacity-70" : "text-sb-variant")}>{cls.scores[s]}%</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="px-1 text-sm font-semibold">Cortes recomendados · {info.label.toLowerCase()}</h3>
+        {info.cuts.map((c, i) => (
+          <div key={c.name} className="sb-card flex gap-3 rounded-[28px] p-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sb-primary text-sm font-bold text-sb-on-primary">{i + 1}</span>
+            <div><p className="font-semibold">{c.name}</p><p className="text-sm text-sb-variant">{c.why}</p></div>
+          </div>
+        ))}
+        <h3 className="px-1 pt-2 text-sm font-semibold">Mejor evitar</h3>
+        {info.avoid.map((c) => (
+          <div key={c.name} className="flex gap-3 rounded-[28px] border border-dashed border-sb-line p-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sb-low text-sb-variant">✕</span>
+            <div><p className="font-semibold">{c.name}</p><p className="text-sm text-sb-variant">{c.why}</p></div>
+          </div>
+        ))}
+      </section>
+
+      <section className="sb-card space-y-4 p-5">
+        <h3 className="text-sm font-semibold">Cabello (lo marca el barbero)</h3>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {HAIR_TYPES.map((t) => (
+            <Chip key={t.value} on={hairType === t.value} onClick={() => setHairType(hairType === t.value ? "" : t.value)}>{t.label}</Chip>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {TRAIT_FLAGS.map((t) => (
+            <Chip key={t.key} on={!!flags[t.key]} onClick={() => setFlags((f) => ({ ...f, [t.key]: !f[t.key] }))}>{t.label}</Chip>
+          ))}
+        </div>
+        <SelectField label="Corte elegido" value={serviceId} onChange={setServiceId} placeholder="Elige del catálogo (opcional)" options={services.map((s) => ({ value: s.id, label: s.name }))} />
+        <TextField value={notes} onChange={setNotes}>
+          <Label>Notas</Label>
+          <TextArea rows={2} placeholder="Ej. prefiere no rapar los lados" className="text-base" />
+        </TextField>
+      </section>
+
+      <Measures measures={measures} />
+
+      <div className="space-y-2 pb-4">
+        {saved ? (
+          <p className="flex items-center justify-center gap-2 rounded-full bg-sb-low px-4 py-4 text-sm font-medium">
+            <Check className="size-4" /> Guardado · se borra solo el {saved.expiresAt.toLocaleDateString("es-PE", { day: "numeric", month: "long" })}
+          </p>
+        ) : (
+          <Button className="h-14 w-full rounded-full text-base font-semibold" isPending={pending} onPress={save}><Check className="size-5" /> Guardar en el historial</Button>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" className="h-14 w-full rounded-full font-semibold" isPending={exporting} onPress={exportWord}><FileDown className="size-5" /> Word</Button>
+          {saved
+            ? <Button variant="secondary" className="h-14 w-full rounded-full font-semibold" onPress={onNew}><ScanFace className="size-5" /> Nuevo</Button>
+            : <Button variant="secondary" className="h-14 w-full rounded-full font-semibold" onPress={onRetake}><RotateCcw className="size-5" /> Repetir</Button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Foto con el contorno del rostro y las líneas que se midieron */
+function FaceFigure({ capture }: { capture: Capture }) {
+  const { width: w, height: h, landmarks } = capture;
+  const p = (i: number) => ({ x: landmarks[i].x * w, y: landmarks[i].y * h });
+  const xs = FACE_OVAL.map((i) => p(i).x), ys = FACE_OVAL.map((i) => p(i).y);
+  const pad = (Math.max(...xs) - Math.min(...xs)) * 0.35;
+  const box = { x: Math.min(...xs) - pad, y: Math.min(...ys) - pad, w: Math.max(...xs) - Math.min(...xs) + pad * 2, h: Math.max(...ys) - Math.min(...ys) + pad * 2 };
+  const stroke = box.w / 160;
+  const line = (a: number, b: number, key: string) => <line key={key} x1={p(a).x} y1={p(a).y} x2={p(b).x} y2={p(b).y} stroke="white" strokeWidth={stroke} strokeDasharray={`${stroke * 3} ${stroke * 2}`} />;
+  const dot = (i: number) => <circle key={`d${i}`} cx={p(i).x} cy={p(i).y} r={stroke * 2.2} fill="white" />;
+  const ends = [LM.foreheadR, LM.foreheadL, LM.cheekR, LM.cheekL, LM.jawR, LM.jawL, LM.top, LM.chin];
+  return (
+    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="aspect-square w-full max-w-[220px] justify-self-center overflow-hidden rounded-[28px] bg-black/30" role="img" aria-label="Rostro con las medidas tomadas">
+      <image href={capture.image} x={0} y={0} width={w} height={h} opacity={0.75} preserveAspectRatio="none" />
+      <polygon points={FACE_OVAL.map((i) => `${p(i).x},${p(i).y}`).join(" ")} fill="none" stroke="white" strokeWidth={stroke * 1.4} strokeLinejoin="round" />
+      {line(LM.foreheadR, LM.foreheadL, "f")}
+      {line(LM.cheekR, LM.cheekL, "c")}
+      {line(LM.jawR, LM.jawL, "j")}
+      {line(LM.top, LM.chin, "l")}
+      {ends.map(dot)}
+    </svg>
+  );
+}
+
+function Measures({ measures }: { measures: Record<string, number> }) {
+  return (
+    <details className="sb-card group p-5">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold">
+        Medidas tomadas <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+      </summary>
+      <dl className="mt-2 divide-y divide-sb-line">
+        {Object.entries(measures).map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between py-2.5 text-sm">
+            <dt className="text-sb-variant">{MEASURE_LABELS[k] ?? k}</dt>
+            <dd className="font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+/* ───────────── Historial ───────────── */
+
+function HistoryList({ history, retentionDays, shopName }: { history: FaceAnalysisRow[]; retentionDays: number; shopName: string }) {
+  const [open, setOpen] = useState<FaceAnalysisRow | null>(null);
+  const [days, setDays] = useState(retentionDays);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="space-y-4">
+      <section className="sb-card p-5">
+        <h3 className="text-sm font-semibold">Guardar cada análisis por</h3>
+        <p className="mb-3 text-xs text-sb-variant">Al vencer se borra solo. Aplica a los análisis nuevos.</p>
+        <div className="grid grid-cols-3 gap-2">
+          {RETENTION_OPTIONS.map((d) => (
+            <Chip key={d} on={days === d} disabled={pending} onClick={() => start(async () => { if (notify(await setFaceRetention(d))) setDays(d); })}>{d} días</Chip>
+          ))}
+        </div>
+      </section>
+
+      {history.length === 0 ? (
+        <div className="sb-card flex flex-col items-center gap-2 p-8 text-center">
+          <ScanFace className="size-8 text-sb-variant" />
+          <p className="font-semibold">Aún no hay análisis</p>
+          <p className="text-sm text-sb-variant">Los análisis guardados aparecen aquí hasta que vencen.</p>
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {history.map((a) => {
+            const shape = a.confirmedShape as Shape;
+            return (
+              <li key={a.id}>
+                <button type="button" onClick={() => setOpen(a)} className="sb-card flex min-h-16 w-full items-center gap-3 rounded-full py-2.5 pl-2.5 pr-5 text-left active:scale-[0.99]">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-sb-primary font-display text-xl text-sb-on-primary">{SHAPE_INFO[shape]?.label[0]}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{a.clientName}</span>
+                    <span className="block truncate text-xs text-sb-variant">{SHAPE_INFO[shape]?.label} · {shortDate(a.createdAt)} · vence en {daysLeft(a.expiresAt)} días</span>
+                  </span>
+                  <ChevronRight className="size-4 text-sb-variant" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open && <HistoryDetail row={open} shopName={shopName} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopName: string; onClose: () => void }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pending, start] = useTransition();
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const shape = row.confirmedShape as Shape;
+  // Enlace firmado de 5 minutos, pedido al abrir (el bucket es privado)
+  useEffect(() => {
+    if (!row.hasPhoto) return;
+    let alive = true;
+    getFacePhotoUrl(row.id).then((r) => { if (alive && r.ok && r.data) setPhoto(r.data.url); });
+    return () => { alive = false; };
+  }, [row.id, row.hasPhoto]);
+  const info = SHAPE_INFO[shape];
+  const traits = row.traits as Record<string, string | boolean>;
+  const hair = HAIR_TYPES.find((t) => t.value === traits.hairType)?.label;
+  const flags = TRAIT_FLAGS.filter((t) => traits[t.key]).map((t) => t.label);
+
+  const exportWord = async () => {
+    setExporting(true);
+    try {
+      const image = photo ? await photoForReport(photo).catch(() => null) : null;
+      await downloadReport({
+      image, photoSaved: row.hasPhoto,
+      shopName, clientName: row.clientName, createdAt: new Date(row.createdAt), shape: row.shape as Shape, confirmedShape: shape, confidence: row.confidence,
+      scores: row.scores as Record<string, number>, measures: row.measures as Record<string, number>, traits, service: row.service, notes: row.notes,
+      consentName: row.consentName, consentAt: new Date(row.consentAt), expiresAt: new Date(row.expiresAt),
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <DetailSheet
+      open onOpenChange={(v) => !v && onClose()}
+      title={row.clientName}
+      subtitle={`${new Date(row.createdAt).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" })} · vence en ${daysLeft(row.expiresAt)} días`}
+      footer={
+        <>
+          <Button className="h-12 flex-1 rounded-full" isPending={exporting} onPress={exportWord}><FileDown className="size-4" /> Descargar Word</Button>
+          <Button variant="danger-soft" className="h-12 rounded-full" isPending={pending}
+            onPress={() => confirmDelete ? start(async () => { if (notify(await deleteFaceAnalysis(row.id))) onClose(); }) : setConfirmDelete(true)}>
+            <Trash2 className="size-4" /> {confirmDelete ? "¿Borrar?" : "Borrar"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4 text-sm">
+        {row.hasPhoto && (
+          <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-[28px] bg-sb-low">
+            {/* eslint-disable-next-line @next/next/no-img-element -- enlace firmado de R2, no pasa por el optimizador */}
+            {photo && <img src={photo} alt={`Foto de ${row.clientName}`} className="size-full object-cover" />}
+          </div>
+        )}
+        <div className="rounded-3xl bg-sb-low p-4">
+          <p className="text-xs text-sb-variant">Forma del rostro</p>
+          <p className="font-display text-4xl leading-tight">{info.label}</p>
+          <p className="text-xs text-sb-variant">
+            {row.shape !== row.confirmedShape ? `El sistema dijo ${SHAPE_INFO[row.shape as Shape]?.label.toLowerCase()} (${row.confidence}%); el barbero lo corrigió.` : `${row.confidence}% de confianza · confirmado`}
+          </p>
+        </div>
+        <div>
+          <p className="mb-1.5 font-semibold">Cortes recomendados</p>
+          <ul className="list-inside list-decimal space-y-0.5 text-sb-variant">{info.cuts.map((c) => <li key={c.name}>{c.name}</li>)}</ul>
+        </div>
+        {row.service && <Row k="Corte elegido" v={row.service} />}
+        {hair && <Row k="Tipo de pelo" v={hair} />}
+        {flags.length > 0 && <Row k="Observaciones" v={flags.join(", ")} />}
+        {row.notes && <Row k="Notas" v={row.notes} />}
+        <Row k="Consentimiento" v={`${row.consentName}, ${new Date(row.consentAt).toLocaleDateString("es-PE")}`} />
+      </div>
+    </DetailSheet>
+  );
+}
+
+/* ───────────── Piezas ───────────── */
+
+const Row = ({ k, v }: { k: string; v: string }) => (
+  <div className="flex justify-between gap-4 border-t border-sb-line pt-2.5"><span className="text-sb-variant">{k}</span><span className="text-right font-medium">{v}</span></div>
+);
+
+function StepTitle({ n, title }: { n: number; title: string }) {
+  return (
+    <h3 className="flex items-center gap-2.5 text-base font-semibold">
+      <span className="grid size-8 place-items-center rounded-full bg-sb-primary text-sm text-sb-on-primary">{n}</span>{title}
+    </h3>
+  );
+}
+
+function Chip({ on, onClick, disabled, children }: { on: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={on}
+      className={cn("h-12 rounded-full px-3 text-sm font-semibold transition-all active:scale-95 disabled:opacity-50", on ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low text-sb-on")}>
+      {children}
+    </button>
+  );
+}
+
+/** Interruptor grande (toda la fila se toca) */
+function Toggle({ checked, onChange, label, hint, strong }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; strong?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
+      className={cn("flex min-h-14 w-full items-center gap-3 rounded-full px-4 text-left transition-colors", checked && strong ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low")}>
+      <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border-2", checked ? "border-current bg-current" : "border-sb-variant/40")}>
+        {checked && <Check className={cn("size-4", strong ? "text-sb-primary" : "text-sb-on-primary")} strokeWidth={3} />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{label}</span>
+        {hint && <span className={cn("block text-xs", checked && strong ? "opacity-70" : "text-sb-variant")}>{hint}</span>}
+      </span>
+    </button>
+  );
+}
+
+
+/** Sube la foto directo a R2 con un permiso firmado de 5 minutos; el servidor no recibe el archivo */
+async function uploadPhoto(dataUrl: string) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const res = await fetch("/api/face/photo-upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contentType: blob.type, size: blob.size }),
+  });
+  const sign = (await res.json()) as { url?: string; key?: string; error?: string };
+  if (!res.ok || !sign.url || !sign.key) throw new Error(sign.error ?? "No se pudo preparar la subida de la foto");
+  const put = await fetch(sign.url, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } });
+  if (!put.ok) throw new Error("No se pudo subir la foto (revisa el CORS del bucket)");
+  return sign.key;
+}

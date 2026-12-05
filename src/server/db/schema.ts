@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -161,6 +162,8 @@ export const settings = pgTable("settings", {
   legalName: text("legal_name"),
   ruc: text("ruc"),
   contactEmail: text("contact_email"),
+  /** Días que se guarda cada análisis facial antes de borrarse solo */
+  faceRetentionDays: integer("face_retention_days").notNull().default(90),
 }).enableRLS();
 
 /** Libro de Reclamaciones virtual (Código de Protección y Defensa del Consumidor, Ley 29571) */
@@ -360,6 +363,40 @@ export const planNotices = pgTable(
   (t) => [index("plan_notices_time_idx").on(t.createdAt), uniqueIndex("plan_notices_key_uq").on(t.key)],
 ).enableRLS();
 
+/* ───────────── Analizador facial ───────────── */
+
+/**
+ * Análisis de forma del rostro: medidas (proporciones) y la forma. La foto va a R2 privado
+ * solo si el cliente lo acepta aparte (photo_key).
+ * Cada fila vence en `expires_at` y el cron diario la borra.
+ */
+export const faceAnalyses = pgTable(
+  "face_analyses",
+  {
+    id: id(),
+    clientId: text("client_id").references(() => users.id, { onDelete: "set null" }),
+    clientName: text("client_name").notNull(),
+    barberId: text("barber_id").references(() => users.id, { onDelete: "set null" }),
+    /** Forma que calculó el sistema */
+    shape: text("shape").notNull(),
+    /** Forma que confirmó el barbero (dato para entrenar el modelo propio) */
+    confirmedShape: text("confirmed_shape").notNull(),
+    confidence: integer("confidence").notNull(),
+    scores: jsonb("scores").$type<Record<string, number>>().notNull(),
+    measures: jsonb("measures").$type<Record<string, number>>().notNull(),
+    traits: jsonb("traits").$type<Record<string, string | boolean>>().notNull(),
+    serviceId: text("service_id").references(() => services.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    /** Clave de la foto en R2 privado; solo si el cliente aceptó guardarla */
+    photoKey: text("photo_key"),
+    consentName: text("consent_name").notNull(),
+    consentAt: ts("consent_at").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("face_analyses_time_idx").on(t.createdAt), index("face_analyses_expires_idx").on(t.expiresAt)],
+).enableRLS();
+
 export type User = typeof users.$inferSelect;
 export type AdminPlan = typeof adminPlans.$inferSelect;
 export type CatalogPlan = typeof planCatalog.$inferSelect;
@@ -368,3 +405,4 @@ export type Service = typeof services.$inferSelect;
 export type Promotion = typeof promotions.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
+export type FaceAnalysis = typeof faceAnalyses.$inferSelect;

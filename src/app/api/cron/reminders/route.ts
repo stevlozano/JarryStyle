@@ -1,5 +1,6 @@
 import { dispatchDueReminders, purgeExpired } from "@/features/notifications/dispatch";
 import { runPlanReminders } from "@/features/plans/reminders";
+import { purgeExpiredFaceAnalyses } from "@/features/face/queries";
 
 // Siempre al momento (nunca en caché) y con margen para enviar muchas notificaciones
 export const dynamic = "force-dynamic";
@@ -15,5 +16,7 @@ export async function GET(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("No autorizado", { status: 401 });
   const [sent, planNotices] = await Promise.all([dispatchDueReminders(), runPlanReminders()]);
   await purgeExpired();
-  return Response.json({ sent, planNotices }, { headers: { "Cache-Control": "no-store" } });
+  // Análisis faciales vencidos: se borran solos (Ley 29733, plazo elegido en el analizador)
+  const faceExpired = await purgeExpiredFaceAnalyses();
+  return Response.json({ sent, planNotices, faceExpired }, { headers: { "Cache-Control": "no-store" } });
 }
