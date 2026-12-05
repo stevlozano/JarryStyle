@@ -99,7 +99,7 @@ function Home() {
           {[{ p: photos.clipper, n: "Mid Fade", pr: "S/ 24", d: "−S/ 6" }, { p: photos.beard, n: "Barba completa", pr: "S/ 18" }].map((s) => (
             <div key={s.n} className="rounded-[16px] bg-white p-1.5 shadow-[0_6px_18px_-12px_rgb(0_0_0/0.4)]">
               <div className="relative">
-                <Photo src={s.p} alt="" className="h-[72px] rounded-xl" sizes="115px" />
+                <Photo src={s.p} alt="" className="h-[72px] rounded-box" sizes="115px" />
                 {s.d && <span className="absolute left-1 top-1 rounded-full bg-white px-1 text-[7px] font-semibold">{s.d}</span>}
               </div>
               <p className="mt-1.5 truncate px-0.5 text-[10px] font-semibold">{s.n}</p>
@@ -137,7 +137,7 @@ function Booking() {
         <p className="text-[10px] font-semibold">Noviembre 2026</p>
         <div className="flex gap-1">
           {days.map(([w, d, o], i) => (
-            <span key={d} className={`flex h-11 w-[38px] flex-col items-center justify-center gap-0.5 rounded-xl text-[9px] ${i === 1 ? "sb-gloss ring-2 ring-black ring-offset-1" : "ring-1 ring-neutral-200"}`}>
+            <span key={d} className={`flex h-11 w-[38px] flex-col items-center justify-center gap-0.5 rounded-box text-[9px] ${i === 1 ? "sb-gloss ring-2 ring-black ring-offset-1" : "ring-1 ring-neutral-200"}`}>
               <span className={i === 1 ? "text-white/70" : "text-neutral-400"}>{w}</span>
               <span className="font-semibold">{d}</span>
               <span className="flex gap-px">{[0, 1, 2].map((k) => <span key={k} className={`size-[3px] rounded-full ${k < o ? (i === 1 ? "bg-white" : "bg-black") : i === 1 ? "bg-white/25" : "bg-black/15"}`} />)}</span>
@@ -150,7 +150,7 @@ function Booking() {
             <span key={t} className={`rounded-full px-2.5 py-1.5 ${i === 1 ? "sb-gloss" : i === 0 ? "text-neutral-300 line-through" : "ring-1 ring-neutral-200"}`}>{t}</span>
           ))}
         </div>
-        <div className="flex items-center gap-2 rounded-xl bg-neutral-100 px-2.5 py-2 text-[9px]"><CalendarDays className="size-3" /><span className="flex-1">Miércoles, 25 de noviembre</span><span className="font-medium">11:30 – 11:50</span></div>
+        <div className="flex items-center gap-2 rounded-box bg-neutral-100 px-2.5 py-2 text-[9px]"><CalendarDays className="size-3" /><span className="flex-1">Miércoles, 25 de noviembre</span><span className="font-medium">11:30 – 11:50</span></div>
         <div className="sb-gloss flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[10px] font-semibold"><Check className="size-3" /> Reservar ahora · S/ 12.00</div>
       </div>
     </Frame>

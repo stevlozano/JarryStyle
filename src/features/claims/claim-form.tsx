@@ -20,10 +20,10 @@ export function ClaimForm({ business }: { business: { legalName: string; ruc: st
   if (done) {
     return (
       <div className="sb-card p-6 sm:p-8">
-        <span className="grid size-12 place-items-center rounded-2xl bg-sb-primary text-sb-on-primary"><Check className="size-6" strokeWidth={3} /></span>
+        <span className="grid size-12 place-items-center rounded-box bg-sb-primary text-sb-on-primary"><Check className="size-6" strokeWidth={3} /></span>
         <h2 className="mt-4 text-2xl font-semibold">Registramos tu {f.kind}</h2>
         <p className="mt-1 text-sm text-muted">{done.date}. Te responderemos en un plazo máximo de 15 días hábiles{f.email ? ` al correo ${f.email}` : ` al celular ${f.phone}`}.</p>
-        <div className="mt-5 flex items-center gap-3 rounded-2xl bg-sb-low p-4">
+        <div className="mt-5 flex items-center gap-3 rounded-box bg-sb-low p-4">
           <BookOpen className="size-5 text-sb-variant" />
           <div className="flex-1"><p className="text-xs text-muted">Código de seguimiento</p><p className="font-mono text-xl font-semibold">{done.code}</p></div>
           <Button isIconOnly variant="ghost" aria-label="Copiar código" onPress={() => navigator.clipboard?.writeText(done.code)}><Copy className="size-4" /></Button>
@@ -57,7 +57,7 @@ export function ClaimForm({ business }: { business: { legalName: string; ruc: st
           {([["reclamo", "Reclamo", "Disconformidad con el servicio prestado (ej. corte no realizado como se pactó, cobro indebido)."],
             ["queja", "Queja", "Malestar con la atención, sin relación directa con el servicio (ej. trato recibido, demora)."]] as const).map(([id, t, d]) => (
             <button key={id} type="button" role="radio" aria-checked={f.kind === id} onClick={() => set("kind")(id)}
-              className={cn("rounded-2xl p-4 text-left ring-1 transition-colors", f.kind === id ? "bg-sb-primary text-sb-on-primary ring-sb-primary" : "bg-sb-low ring-transparent hover:ring-sb-line")}>
+              className={cn("rounded-box p-4 text-left ring-1 transition-colors", f.kind === id ? "bg-sb-primary text-sb-on-primary ring-sb-primary" : "bg-sb-low ring-transparent hover:ring-sb-line")}>
               <p className="font-semibold">{t}</p>
               <p className={cn("mt-1 text-xs", f.kind === id ? "text-sb-on-primary/70" : "text-muted")}>{d}</p>
             </button>

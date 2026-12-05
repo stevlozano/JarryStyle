@@ -51,7 +51,7 @@ export function OfflineStatus({ sync = false }: { sync?: boolean }) {
 
   if (online && pending === 0) return null;
   return (
-    <div role="status" className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+    <div role="status" className="mb-4 flex flex-wrap items-center gap-2 rounded-box bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
       {online ? <RefreshCw className={`size-4 shrink-0 ${syncing ? "animate-spin" : ""}`} /> : <CloudOff className="size-4 shrink-0" />}
       <p className="flex-1">
         {online

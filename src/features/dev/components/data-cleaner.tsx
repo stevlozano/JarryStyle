@@ -28,7 +28,7 @@ export function DataCleaner({ counts }: { counts: Record<string, number> }) {
         {CLEAN_GROUPS.map((g) => {
           const checked = final.includes(g.id);
           return (
-            <li key={g.id} className={cn("rounded-xl px-3 py-2.5 transition-colors", checked ? (g.danger ? "bg-red-500/10" : "bg-sb-low") : "hover:bg-sb-low/60")}>
+            <li key={g.id} className={cn("rounded-box px-3 py-2.5 transition-colors", checked ? (g.danger ? "bg-red-500/10" : "bg-sb-low") : "hover:bg-sb-low/60")}>
               <Checkbox isSelected={checked} isDisabled={forced.has(g.id)} onChange={(v) => toggle(g.id, v)} className="w-full">
                 <Checkbox.Content className="flex w-full items-start gap-3">
                   <Checkbox.Control className="mt-0.5"><Checkbox.Indicator /></Checkbox.Control>
@@ -71,7 +71,7 @@ export function DataCleaner({ counts }: { counts: Record<string, number> }) {
           if (notify(await cleanData({ groups: final, password }))) { setOpen(false); setSel([]); }
         })}
       >
-        <div className="flex gap-3 rounded-xl bg-red-500/10 p-3 text-sm">
+        <div className="flex gap-3 rounded-box bg-red-500/10 p-3 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" />
           <div>
             <p className="font-medium">Se borrarán {total.toLocaleString("es-PE")} filas y no se puede deshacer.</p>

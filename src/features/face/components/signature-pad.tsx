@@ -82,7 +82,7 @@ export function SignaturePad({ onChange }: { onChange: (png: string | null) => v
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        className="h-36 w-full touch-none rounded-3xl border-2 border-dashed border-sb-line bg-sb-low text-sb-on"
+        className="h-36 w-full touch-none rounded-box border-2 border-dashed border-sb-line bg-sb-low text-sb-on"
         aria-label="Espacio para firmar con el dedo"
       />
     </div>

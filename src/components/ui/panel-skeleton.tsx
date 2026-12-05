@@ -1,6 +1,6 @@
 /** Esqueleto instantáneo mientras llega la página: el clic responde al momento aunque la red sea lenta. */
 export function PanelSkeleton() {
-  const bar = "animate-pulse rounded-xl bg-sb-low";
+  const bar = "animate-pulse rounded-box bg-sb-low";
   return (
     <div aria-busy="true" aria-label="Cargando" className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">

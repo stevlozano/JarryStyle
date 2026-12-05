@@ -99,7 +99,7 @@ export function CatalogManager({ plans }: { plans: CatalogItem[] }) {
                     <div className="grid grid-cols-2 gap-2">
                       {([["subscription", "Suscripción", "Se cobra cada mes (o cada N meses)"], ["one_time", "Pago único", "Compra el sistema una vez · sin código fuente"]] as const).map(([v, t, d]) => (
                         <button key={v} type="button" onClick={() => setF((x) => ({ ...x, billing: v }))}
-                          className={cn("rounded-2xl px-3 py-2.5 text-left", f.billing === v ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low hover:bg-sb-container")}>
+                          className={cn("rounded-box px-3 py-2.5 text-left", f.billing === v ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low hover:bg-sb-container")}>
                           <span className="block text-sm font-semibold">{t}</span>
                           <span className={cn("block text-[11px]", f.billing === v ? "opacity-80" : "text-sb-variant")}>{d}</span>
                         </button>
@@ -132,7 +132,7 @@ export function CatalogManager({ plans }: { plans: CatalogItem[] }) {
                     <Label>Qué incluye</Label>
                     <ul className="flex flex-col gap-1">
                       {f.features.map((x, i) => (
-                        <li key={`${x}-${i}`} className="flex items-center gap-1 rounded-xl bg-sb-low py-1 pl-3 pr-1 text-sm">
+                        <li key={`${x}-${i}`} className="flex items-center gap-1 rounded-box bg-sb-low py-1 pl-3 pr-1 text-sm">
                           <span className="min-w-0 flex-1 truncate">{x}</span>
                           <button type="button" aria-label="Subir" className="rounded-lg p-1.5 hover:bg-sb-container disabled:opacity-30" disabled={i === 0} onClick={() => moveFeature(i, -1)}><ArrowUp className="size-3.5" /></button>
                           <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 hover:bg-sb-container disabled:opacity-30" disabled={i === f.features.length - 1} onClick={() => moveFeature(i, 1)}><ArrowDown className="size-3.5" /></button>

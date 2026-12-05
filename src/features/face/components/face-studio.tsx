@@ -90,7 +90,7 @@ function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props,
           </TextField>
           {clientId && <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-sb-variant"><Check className="size-3.5" /> Cliente registrado</p>}
           {matches.length > 0 && (
-            <ul className="mt-2 overflow-hidden rounded-3xl border border-sb-line bg-sb-surface">
+            <ul className="mt-2 overflow-hidden rounded-box border border-sb-line bg-sb-surface">
               {matches.map((c) => (
                 <li key={c.id}>
                   <button type="button" onClick={() => { setClientName(c.name); setClientId(c.id); }} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left active:bg-sb-low">
@@ -114,7 +114,7 @@ function NewAnalysis({ clients, services, shopName, photosEnabled }: Omit<Props,
 
       <section className="sb-card space-y-4 p-5">
         <StepTitle n={2} title="Consentimiento" />
-        <p className="rounded-3xl bg-sb-low p-4 text-sm leading-relaxed text-sb-variant">
+        <p className="rounded-box bg-sb-low p-4 text-sm leading-relaxed text-sb-variant">
           <ShieldCheck className="mb-1 mr-1.5 inline size-4 text-sb-on" />
           {CONSENT_TEXT}
         </p>
@@ -194,7 +194,7 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
   return (
     <div className="space-y-4">
       {/* Cabecera oscura (como el ticket de promociones) */}
-      <section className="overflow-hidden rounded-[36px] bg-gradient-to-br from-neutral-950 via-neutral-800 to-neutral-600 text-white dark:from-neutral-700 dark:via-neutral-800 dark:to-neutral-900">
+      <section className="overflow-hidden rounded-box bg-gradient-to-br from-neutral-950 via-neutral-800 to-neutral-600 text-white dark:from-neutral-700 dark:via-neutral-800 dark:to-neutral-900">
         <div className="grid gap-5 p-5 sm:grid-cols-[200px_1fr] sm:items-center">
           <FaceFigure capture={capture} />
           <div>
@@ -232,14 +232,14 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
       <section className="space-y-2">
         <h3 className="px-1 text-sm font-semibold">Cortes recomendados · {info.label.toLowerCase()}</h3>
         {info.cuts.map((c, i) => (
-          <div key={c.name} className="sb-card flex gap-3 rounded-[28px] p-4">
+          <div key={c.name} className="sb-card flex gap-3 rounded-box p-4">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sb-primary text-sm font-bold text-sb-on-primary">{i + 1}</span>
             <div><p className="font-semibold">{c.name}</p><p className="text-sm text-sb-variant">{c.why}</p></div>
           </div>
         ))}
         <h3 className="px-1 pt-2 text-sm font-semibold">Mejor evitar</h3>
         {info.avoid.map((c) => (
-          <div key={c.name} className="flex gap-3 rounded-[28px] border border-dashed border-sb-line p-4">
+          <div key={c.name} className="flex gap-3 rounded-box border border-dashed border-sb-line p-4">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sb-low text-sb-variant">✕</span>
             <div><p className="font-semibold">{c.name}</p><p className="text-sm text-sb-variant">{c.why}</p></div>
           </div>
@@ -298,7 +298,7 @@ function FaceFigure({ capture }: { capture: Capture }) {
   const dot = (i: number) => <circle key={`d${i}`} cx={p(i).x} cy={p(i).y} r={stroke * 2.2} fill="white" />;
   const ends = [LM.foreheadR, LM.foreheadL, LM.cheekR, LM.cheekL, LM.jawR, LM.jawL, LM.top, LM.chin];
   return (
-    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="aspect-square w-full max-w-[220px] justify-self-center overflow-hidden rounded-[28px] bg-black/30" role="img" aria-label="Rostro con las medidas tomadas">
+    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="aspect-square w-full max-w-[220px] justify-self-center overflow-hidden rounded-box bg-black/30" role="img" aria-label="Rostro con las medidas tomadas">
       <image href={capture.image} x={0} y={0} width={w} height={h} opacity={0.75} preserveAspectRatio="none" />
       <polygon points={FACE_OVAL.map((i) => `${p(i).x},${p(i).y}`).join(" ")} fill="none" stroke="white" strokeWidth={stroke * 1.4} strokeLinejoin="round" />
       {line(LM.foreheadR, LM.foreheadL, "f")}
@@ -427,12 +427,12 @@ function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopN
     >
       <div className="space-y-4 text-sm">
         {row.hasPhoto && (
-          <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-[28px] bg-sb-low">
+          <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-box bg-sb-low">
             {/* eslint-disable-next-line @next/next/no-img-element -- enlace firmado de R2, no pasa por el optimizador */}
             {photo && <img src={photo} alt={`Foto de ${row.clientName}`} className="size-full object-cover" />}
           </div>
         )}
-        <div className="rounded-3xl bg-sb-low p-4">
+        <div className="rounded-box bg-sb-low p-4">
           <p className="text-xs text-sb-variant">Forma del rostro</p>
           <p className="font-display text-4xl leading-tight">{info.label}</p>
           <p className="text-xs text-sb-variant">

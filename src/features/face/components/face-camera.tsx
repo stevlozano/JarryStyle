@@ -257,7 +257,7 @@ export function FaceCamera({ onCapture, onClose }: { onCapture: (c: Capture) => 
       {/* Mensaje para el cliente */}
       <div className="relative z-10 mt-auto px-6 pb-4 text-center">
         {error ? (
-          <p className="mx-auto max-w-sm rounded-3xl bg-white px-5 py-4 text-[15px] font-medium leading-snug text-black">{error}</p>
+          <p className="mx-auto max-w-sm rounded-box bg-white px-5 py-4 text-[15px] font-medium leading-snug text-black">{error}</p>
         ) : (
           <p className="text-lg font-semibold drop-shadow" aria-live="polite">
             {status.hint === EMPTY.hint ? <span className="inline-flex items-center gap-2"><Loader2 className="size-5 animate-spin" />{status.hint}</span> : status.hint}

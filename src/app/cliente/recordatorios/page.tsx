@@ -18,7 +18,7 @@ export default async function Recordatorios() {
         <section>
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted"><BellRing className="size-4" /> Recibidos</h2>
           <ul className="grid gap-2">
-            {delivered.length === 0 && <li className="rounded-3xl border border-dashed border-border p-6 text-center text-sm text-muted">Sin avisos todavía.</li>}
+            {delivered.length === 0 && <li className="rounded-box border border-dashed border-border p-6 text-center text-sm text-muted">Sin avisos todavía.</li>}
             {delivered.map((r) => (
               <li key={r.id} className="flex gap-3 sb-card p-4">
                 <span className={r.readAt ? "mt-1 size-2 shrink-0 rounded-full bg-transparent" : "mt-1 size-2 shrink-0 rounded-full bg-foreground"} />
@@ -33,9 +33,9 @@ export default async function Recordatorios() {
         <section>
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted"><Clock className="size-4" /> Programados</h2>
           <ul className="grid gap-2">
-            {scheduled.length === 0 && <li className="rounded-3xl border border-dashed border-border p-6 text-center text-sm text-muted">Nada programado.</li>}
+            {scheduled.length === 0 && <li className="rounded-box border border-dashed border-border p-6 text-center text-sm text-muted">Nada programado.</li>}
             {scheduled.map((r) => (
-              <li key={r.id} className="flex gap-3 rounded-3xl bg-black p-4 text-white">
+              <li key={r.id} className="flex gap-3 rounded-box bg-black p-4 text-white">
                 <Bell className="mt-0.5 size-4 shrink-0 text-white/60" />
                 <div>
                   <p className="text-sm">{r.message}</p>

@@ -12,7 +12,7 @@ function Node({ node, depth = 0 }: { node: CategoryNode; depth?: number }) {
       </h2>
       <ul className="mt-3 grid gap-2">
         {node.services.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-default/60 p-3">
+          <li key={s.id} className="flex items-center gap-3 rounded-box bg-default/60 p-3">
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{s.name}</p>
               <p className="flex items-center gap-1 text-xs text-muted"><Clock className="size-3" /> {s.durationMin} min{s.description ? ` · ${s.description}` : ""}</p>

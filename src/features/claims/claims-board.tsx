@@ -43,7 +43,7 @@ function Claim({ r }: { r: ClaimRow }) {
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease }} className="overflow-hidden">
             <div className="grid gap-4 px-5 pb-5 lg:grid-cols-2">
-              <dl className="grid gap-2 rounded-2xl bg-sb-low p-4 text-sm">
+              <dl className="grid gap-2 rounded-box bg-sb-low p-4 text-sm">
                 <Row k="Documento" v={`${r.docType} ${r.docNumber}`} />
                 <Row k="Celular" v={r.phone} />
                 {r.email && <Row k="Correo" v={r.email} />}
@@ -57,7 +57,7 @@ function Claim({ r }: { r: ClaimRow }) {
               </div>
               <div className="lg:col-span-2">
                 {r.status === "respondido" ? (
-                  <div className="rounded-2xl bg-sb-low p-4 text-sm">
+                  <div className="rounded-box bg-sb-low p-4 text-sm">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted">Respuesta · {r.respondedAt}</p>
                     <p className="mt-1 whitespace-pre-wrap">{r.response}</p>
                   </div>

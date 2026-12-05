@@ -55,8 +55,8 @@ export default async function DevHome() {
             {d.topPages.map((p) => {
               const top = d.topPages[0]?.n ?? 1;
               return (
-                <li key={p.path} className="relative overflow-hidden rounded-xl px-3 py-2.5">
-                  <span className="absolute inset-y-0 left-0 rounded-xl bg-sb-low" style={{ width: `${(p.n / top) * 100}%` }} />
+                <li key={p.path} className="relative overflow-hidden rounded-box px-3 py-2.5">
+                  <span className="absolute inset-y-0 left-0 rounded-box bg-sb-low" style={{ width: `${(p.n / top) * 100}%` }} />
                   <span className="relative flex items-center justify-between gap-3 text-sm">
                     <code className="truncate text-[12px]">{p.path}</code>
                     <span className="font-semibold tabular-nums">{p.n}</span>
@@ -72,7 +72,7 @@ export default async function DevHome() {
         <CardHead title="Últimos movimientos"><MoreLink href="/dev/actividad">Ver todo</MoreLink></CardHead>
         <ul className="flex flex-col gap-0.5 p-3">
           {d.feed.map((f) => (
-            <li key={f.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sb-low">
+            <li key={f.id} className="flex items-center gap-3 rounded-box px-3 py-2.5 hover:bg-sb-low">
               <span className={cn("size-2 shrink-0 rounded-full", f.type === "login_fail" ? "bg-red-500" : f.type === "login_ok" ? "bg-emerald-500" : "bg-sb-primary/40")} />
               <span className="w-28 shrink-0 text-xs font-medium">{EVENT_LABEL[f.type]}</span>
               <code className="min-w-0 flex-1 truncate text-[12px] text-sb-variant">{f.path ?? PORTAL_LABEL[f.portal ?? ""] ?? ""}</code>

@@ -29,8 +29,8 @@ export default async function DevDatabase() {
         <CardHead title="Filas por tabla" />
         <ul className="flex flex-col gap-1 p-3">
           {[...d.counts].sort((a, b) => b.n - a.n).map((c) => (
-            <li key={c.table} className="relative overflow-hidden rounded-xl px-4 py-3">
-              <span className="absolute inset-y-0 left-0 rounded-xl bg-sb-low" style={{ width: `${(c.n / max) * 100}%` }} />
+            <li key={c.table} className="relative overflow-hidden rounded-box px-4 py-3">
+              <span className="absolute inset-y-0 left-0 rounded-box bg-sb-low" style={{ width: `${(c.n / max) * 100}%` }} />
               <span className="relative flex items-center justify-between text-sm"><code>{c.table}</code><span className="font-semibold tabular-nums">{c.n.toLocaleString("es-PE")}</span></span>
             </li>
           ))}

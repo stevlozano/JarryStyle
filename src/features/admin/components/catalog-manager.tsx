@@ -94,7 +94,7 @@ export function CatalogManager({ categories, services }: { categories: Cat[]; se
                 </Button>
               </div>
               {svcs.length > 0 && <ul className="grid gap-2">{svcs.map((s) => <ServiceRow key={s.id} s={s} onOpen={() => setDetail(s)} />)}</ul>}
-              {svcs.length === 0 && children.length === 0 && <p className="rounded-[28px] border border-dashed border-sb-line px-5 py-4 text-sm text-sb-variant">Carpeta vacía. Agrega un servicio o una subcarpeta.</p>}
+              {svcs.length === 0 && children.length === 0 && <p className="rounded-box border border-dashed border-sb-line px-5 py-4 text-sm text-sb-variant">Carpeta vacía. Agrega un servicio o una subcarpeta.</p>}
               {children.map((c) => renderFolder(c, depth + 1))}
               <div className="h-1" />
             </div>

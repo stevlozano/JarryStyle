@@ -81,11 +81,11 @@ export function AdminDashboard(p: Props) {
               <motion.span className="h-full bg-sb-primary/30" initial={{ width: 0 }} animate={{ width: `${m.total ? 100 - yapePct : 0}%` }} transition={{ duration: 0.8, ease, delay: 0.1 }} />
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <div className="rounded-2xl bg-sb-low p-3">
+              <div className="rounded-box bg-sb-low p-3">
                 <p className="flex items-center gap-1.5 text-[11px] text-sb-variant"><span className="size-2 rounded-full bg-sb-primary" /> Yape · {yapePct}%</p>
                 <p className="mt-1 font-semibold tabular-nums">{pen(m.yape)}</p>
               </div>
-              <div className="rounded-2xl bg-sb-low p-3">
+              <div className="rounded-box bg-sb-low p-3">
                 <p className="flex items-center gap-1.5 text-[11px] text-sb-variant"><span className="size-2 rounded-full bg-sb-primary/30" /> Físico · {m.total ? 100 - yapePct : 0}%</p>
                 <p className="mt-1 font-semibold tabular-nums">{pen(m.cash)}</p>
               </div>
@@ -122,7 +122,7 @@ export function AdminDashboard(p: Props) {
           <ul className="flex flex-col gap-2 p-4">
             {p.top.length === 0 && <li className="py-6 text-center text-sm text-sb-variant/70">Sin datos aún.</li>}
             {p.top.map((t, i) => (
-              <motion.li key={t.name} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.06 }} className="flex items-center gap-3 rounded-2xl p-1.5 hover:bg-sb-low">
+              <motion.li key={t.name} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.06 }} className="flex items-center gap-3 rounded-box p-1.5 hover:bg-sb-low">
                 <span className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-black">
                   <Image src={t.image} alt="" fill sizes="44px" className="object-cover grayscale" />
                 </span>

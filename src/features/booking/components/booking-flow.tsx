@@ -209,7 +209,7 @@ export function BookingFlow({ categories, services, month, hours, user, initialS
               {tab === "detail" ? (
                 <motion.div key="detail" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.25 }} className="mt-5 space-y-4 text-sm">
                   <p className="text-muted">{service?.description ?? "Servicio profesional con acabado a detalle."}</p>
-                  <dl className=" rounded-2xl bg-default/60 px-4">
+                  <dl className=" rounded-box bg-default/60 px-4">
                     <div className="flex justify-between py-3"><dt className="text-muted">Duración</dt><dd className="font-medium">{service?.durationMin} min</dd></div>
                     <div className="flex justify-between py-3"><dt className="text-muted">Precio</dt><dd className="font-medium">{service && formatPEN(service.priceCents)}</dd></div>
                     <div className="flex justify-between py-3"><dt className="text-muted">Con tu cuenta</dt><dd className="font-medium">{service && service.discountCents > 0 ? `−${formatPEN(service.discountCents)}` : "Promos y recordatorios"}</dd></div>
@@ -299,7 +299,7 @@ export function BookingFlow({ categories, services, month, hours, user, initialS
                   </TextField>
 
                   {/* Resumen */}
-                  <div className="mt-5 flex items-center gap-3 rounded-2xl bg-default/70 px-4 py-3 text-sm">
+                  <div className="mt-5 flex items-center gap-3 rounded-box bg-default/70 px-4 py-3 text-sm">
                     <CalendarDays className="size-4 shrink-0" />
                     <span className="flex-1 truncate first-letter:uppercase">{date ? formatDate(date) : "Elige un día"}</span>
                     <AnimatePresence mode="wait">
@@ -343,7 +343,7 @@ function DayButton({ d, selected, today, onPick, compact }: { d: PublicDay; sele
       aria-pressed={selected}
       aria-label={`${formatDate(d.date)}${d.open ? `, ${d.count} reservas` : ", cerrado"}`}
       className={cn(
-        "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors",
+        "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-box transition-colors",
         compact ? "aspect-square text-sm" : "h-[4.5rem] w-14",
         !d.open && "cursor-not-allowed opacity-30",
         d.open && !selected && "hover:bg-default",
@@ -352,7 +352,7 @@ function DayButton({ d, selected, today, onPick, compact }: { d: PublicDay; sele
       )}
     >
       {selected && (
-        <motion.span layoutId={compact ? "day-pill-m" : "day-pill"} className="absolute inset-0 rounded-2xl bg-foreground ring-2 ring-foreground ring-offset-2 ring-offset-surface" transition={spring} />
+        <motion.span layoutId={compact ? "day-pill-m" : "day-pill"} className="absolute inset-0 rounded-box bg-foreground ring-2 ring-foreground ring-offset-2 ring-offset-surface" transition={spring} />
       )}
       {!compact && <span className={cn("relative text-[11px]", selected ? "text-background/70" : "text-muted")}>{wd}</span>}
       <span className={cn("relative font-semibold tabular-nums", d.date === today && !selected && "underline underline-offset-4")}>{Number(d.date.slice(8))}</span>
@@ -388,8 +388,8 @@ export function DayTimeline({ busy, openMin, closeMin, date, onFindFree }: {
         <p className="text-xs text-muted">{busy.length ? `${busy.length} ${busy.length === 1 ? "reserva" : "reservas"} · toca para ver` : "Sin reservas"}</p>
       </div>
 
-      <div className="rounded-2xl bg-sb-low px-4 pb-3 pt-4">
-        <div className="relative h-12 rounded-xl bg-sb-surface shadow-[inset_0_0_0_1px_var(--sb-outline-variant)]">
+      <div className="rounded-box bg-sb-low px-4 pb-3 pt-4">
+        <div className="relative h-12 rounded-box bg-sb-surface shadow-[inset_0_0_0_1px_var(--sb-outline-variant)]">
           {/* Marcas de cada hora */}
           {ticks.map((h) => (
             <span key={h} className="absolute inset-y-2 w-px bg-sb-line" style={{ left: pos(h) }} aria-hidden />
@@ -446,7 +446,7 @@ export function DayTimeline({ busy, openMin, closeMin, date, onFindFree }: {
             </Modal.Header>
             {open && (
               <Modal.Body>
-                <dl className=" rounded-2xl bg-sb-low px-4">
+                <dl className=" rounded-box bg-sb-low px-4">
                   <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Servicio</dt><dd className="text-right font-medium">{open.service}</dd></div>
                   <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Fecha</dt><dd className="text-right font-medium first-letter:uppercase">{formatDate(date)}</dd></div>
                   <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Hora</dt><dd className="text-right font-medium tabular-nums">{minToLabel(open.start)} – {minToLabel(open.end)}</dd></div>

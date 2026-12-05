@@ -73,7 +73,7 @@ export default async function Perfil() {
             </span>
           </div>
 
-          <div className="mt-6 rounded-2xl bg-white/[0.06] p-4">
+          <div className="mt-6 rounded-box bg-white/[0.06] p-4">
             <div className="flex items-baseline justify-between text-xs text-white/60">
               <span>{nextTier ? `Te faltan ${nextTier.from - visits} ${nextTier.from - visits === 1 ? "visita" : "visitas"} para ser ${nextTier.name}` : "Llegaste al nivel más alto"}</span>
               <span className="tabular-nums">{visits}{nextTier ? `/${nextTier.from}` : ""}</span>
@@ -89,7 +89,7 @@ export default async function Perfil() {
               { v: bookings.length, l: "Reservas" },
               { v: formatPEN(saved), l: "Ahorrado" },
             ].map((x) => (
-              <div key={x.l} className="rounded-2xl bg-white/[0.06] px-2 py-3.5">
+              <div key={x.l} className="rounded-box bg-white/[0.06] px-2 py-3.5">
                 <p className="whitespace-nowrap text-base font-semibold tracking-tight tabular-nums sm:text-lg">{x.v}</p>
                 <p className="mt-0.5 text-[11px] text-white/50">{x.l}</p>
               </div>
@@ -135,7 +135,7 @@ export default async function Perfil() {
         <div className="sb-card flex flex-col p-6">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-sb-variant">Próxima cita</h2>
           {next ? (
-            <Link href="/cliente/reservas" className="group mt-4 flex items-center gap-4 rounded-2xl bg-sb-low p-4 transition-colors hover:bg-sb-container">
+            <Link href="/cliente/reservas" className="group mt-4 flex items-center gap-4 rounded-box bg-sb-low p-4 transition-colors hover:bg-sb-container">
               <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sb-primary text-sb-on-primary"><CalendarDays className="size-5" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{next.service}</p>
@@ -144,7 +144,7 @@ export default async function Perfil() {
               <ChevronRight className="size-5 text-sb-variant transition-transform group-hover:translate-x-0.5" />
             </Link>
           ) : (
-            <div className="mt-4 flex flex-1 flex-col items-start justify-center gap-3 rounded-2xl border border-dashed border-sb-line p-5">
+            <div className="mt-4 flex flex-1 flex-col items-start justify-center gap-3 rounded-box border border-dashed border-sb-line p-5">
               <p className="text-sm text-sb-variant">No tienes citas próximas.</p>
               <LinkButton href="/cliente/reservar" size="sm">Reservar ahora</LinkButton>
             </div>

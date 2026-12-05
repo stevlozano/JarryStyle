@@ -11,7 +11,7 @@ export async function PlanBanner({ userId }: { userId: string }) {
   const late = p.state.tone === "overdue";
   const Icon = late ? AlertTriangle : CalendarClock;
   return (
-    <div role="status" className={cn("mb-4 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm", late ? "bg-red-500/10 text-red-700 dark:text-red-300" : "bg-amber-500/10 text-amber-800 dark:text-amber-200")}>
+    <div role="status" className={cn("mb-4 flex items-start gap-3 rounded-box px-4 py-3 text-sm", late ? "bg-red-500/10 text-red-700 dark:text-red-300" : "bg-amber-500/10 text-amber-800 dark:text-amber-200")}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <p>
         {p.billing === "one_time"

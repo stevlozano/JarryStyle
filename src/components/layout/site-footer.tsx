@@ -52,7 +52,7 @@ export async function SiteFooter() {
         <div className="grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.1fr_1fr_0.8fr]">
           <div>
             <div className="flex items-center gap-3">
-              <span className="grid size-11 place-items-center rounded-2xl bg-white text-lg font-bold text-black">J</span>
+              <span className="grid size-11 place-items-center rounded-box bg-white text-lg font-bold text-black">J</span>
               <span className="text-xl font-semibold">{s.shopName.split(" ")[0]} <span className="font-display text-2xl font-normal italic">{s.shopName.split(" ").slice(1).join(" ")}</span></span>
             </div>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">Barbería con reservas en línea: calendario en vivo, descuentos para clientes y recordatorios automáticos.</p>
@@ -72,7 +72,7 @@ export async function SiteFooter() {
                 const isToday = d === today;
                 const open = work.has(d);
                 return (
-                  <li key={d} className={cn("flex items-center justify-between gap-4 rounded-xl px-3 py-2", isToday ? "bg-white/10 font-semibold" : "text-white/70")}>
+                  <li key={d} className={cn("flex items-center justify-between gap-4 rounded-box px-3 py-2", isToday ? "bg-white/10 font-semibold" : "text-white/70")}>
                     <span>{l}{isToday && <span className="ml-2 text-[10px] font-medium uppercase tracking-wider text-white/50">hoy</span>}</span>
                     <span className="whitespace-nowrap tabular-nums">{open ? `${minToLabel(s.openMin)} – ${minToLabel(s.closeMin)}` : <span className="text-white/40">Cerrado</span>}</span>
                   </li>
@@ -95,7 +95,7 @@ export async function SiteFooter() {
                   <MessageCircle className="size-3.5" /> Escríbenos por WhatsApp
                 </a>
               )}
-              <div className="mt-2 rounded-2xl bg-white/[0.06] p-4">
+              <div className="mt-2 rounded-box bg-white/[0.06] p-4">
                 <p className="text-xs uppercase tracking-wider text-white/45">Pagos</p>
                 <p className="mt-2 flex items-center gap-2"><Smartphone className="size-4" /> Yape{ s.yapeNumber ? <span className="tabular-nums text-white/60">· {s.yapeNumber}</span> : null}</p>
                 <p className="mt-1 text-white/60">Efectivo en el local</p>

@@ -332,7 +332,7 @@ function MobileCard({ r }: { r: AgendaRow }) {
           <div className="min-w-0 flex-1"><ClientCell r={r} /></div>
           <MoreMenu r={r} onStatus={status} />
         </div>
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-sb-low px-3.5 py-2.5 text-sm">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-box bg-sb-low px-3.5 py-2.5 text-sm">
           <span className="min-w-0 truncate font-medium">{r.service}</span>
           <span className="shrink-0 font-semibold tabular-nums">{formatPEN(r.totalCents)}</span>
         </div>

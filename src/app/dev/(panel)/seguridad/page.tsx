@@ -34,7 +34,7 @@ export default async function DevSecurity() {
             {s.fails.map((f, i) => {
               const m = JSON.parse(f.meta ?? "{}") as { reason?: string; domain?: string };
               return (
-                <li key={i} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sb-low">
+                <li key={i} className="flex items-center gap-3 rounded-box px-3 py-2.5 hover:bg-sb-low">
                   <span className="size-2 shrink-0 rounded-full bg-red-500" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">{REASON[m.reason ?? ""] ?? "Fallido"}</p>
@@ -51,7 +51,7 @@ export default async function DevSecurity() {
           <ul className="flex flex-col gap-0.5 p-3">
             {s.oks.length === 0 && <li className="p-4 text-sm text-sb-variant">Sin ingresos registrados aún.</li>}
             {s.oks.map((o, i) => (
-              <li key={i} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sb-low">
+              <li key={i} className="flex items-center gap-3 rounded-box px-3 py-2.5 hover:bg-sb-low">
                 <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
                 <p className="min-w-0 flex-1 truncate text-sm">{o.user ?? "—"} <span className="text-xs text-sb-variant">· {PORTAL_LABEL[o.portal ?? ""] ?? o.portal}</span></p>
                 <span className="whitespace-nowrap text-[11px] text-sb-variant">{fmtTime(o.at)}</span>

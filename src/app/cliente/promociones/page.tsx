@@ -12,7 +12,7 @@ export default async function Promociones() {
   return (
     <>
       <PageHeader title="Promociones" description="Se aplican solas al reservar con tu cuenta." />
-      {promos.length === 0 && <p className="rounded-3xl border border-dashed border-border p-8 text-center text-sm text-muted">No hay promociones activas por ahora.</p>}
+      {promos.length === 0 && <p className="rounded-box border border-dashed border-border p-8 text-center text-sm text-muted">No hay promociones activas por ahora.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {promos.map((p, i) => (
           <article key={p.id} className={i % 2 === 0 ? "grain relative overflow-hidden rounded-[2rem] bg-black p-6 text-white" : "relative overflow-hidden sb-card p-6"}>

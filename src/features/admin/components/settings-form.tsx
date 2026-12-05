@@ -84,7 +84,7 @@ export function SettingsForm({ initial, timeOff }: { initial: Initial; timeOff: 
         </form>
         <ul className="mt-4 grid gap-2">
           {timeOff.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 rounded-2xl bg-default/60 p-3">
+            <li key={t.id} className="flex items-center gap-3 rounded-box bg-default/60 p-3">
               <div className="flex-1"><p className="text-sm font-medium first-letter:uppercase">{formatDate(t.date)}</p>{t.reason && <p className="text-xs text-muted">{t.reason}</p>}</div>
               <Button isIconOnly size="sm" variant="ghost" aria-label="Desbloquear" onPress={() => start(async () => { notify(await removeTimeOff(t.id)); })}><Trash2 className="size-4" /></Button>
             </li>

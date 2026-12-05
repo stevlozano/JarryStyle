@@ -76,7 +76,7 @@ export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, d
           key={valid ? due.slice(0, 7) : "x"}
           defaultFocusedValue={valid ? parseDate(due) : undefined}
           aria-label={dueLabel}
-          className="rounded-2xl bg-sb-low p-2"
+          className="rounded-box bg-sb-low p-2"
           value={valid ? parseDate(due) : null}
           onChange={(d: DateValue) => onDue(d.toString())}
           minValue={parseDate(addMonths(today, -12))}
@@ -104,13 +104,13 @@ export function BillingFields({ today, cycle, onCycle, due, onDue, priceCents, d
         </Calendar>
 
         {oneTime ? (
-          <div className="flex flex-col gap-2 rounded-2xl bg-sb-low p-3">
+          <div className="flex flex-col gap-2 rounded-box bg-sb-low p-3">
             <p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> Pago único · {formatPEN(priceCents)}</p>
             <p className="text-[12.5px]">Fecha límite: <b>{valid ? formatDate(due, { weekday: "short", month: "short" }) : "—"}</b></p>
             <p className="text-[11.5px] text-sb-variant">Sin mensualidades. Puede pagar en partes: se avisa solo mientras quede saldo y deja de avisar al completar el pago.</p>
           </div>
         ) : (
-        <div className="flex flex-col gap-2 rounded-2xl bg-sb-low p-3">
+        <div className="flex flex-col gap-2 rounded-box bg-sb-low p-3">
           <p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> {cycleName(cycle)} · {formatPEN(priceCents)} {cycleLabel(cycle)}</p>
           <p className="text-[11.5px] text-sb-variant">Próximos cobros (se repiten solos):</p>
           <ol className="flex flex-col gap-1 text-[12.5px]">

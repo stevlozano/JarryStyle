@@ -16,7 +16,7 @@ export default async function DevLive() {
         ) : (
           <ul className="flex flex-col gap-1">
             {rows.map((r) => (
-              <li key={r.sid ?? ""} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-sb-low">
+              <li key={r.sid ?? ""} className="flex items-center gap-3 rounded-box px-3 py-3 hover:bg-sb-low">
                 <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" /><span className="relative size-2 rounded-full bg-emerald-500" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{r.user ?? "Visitante anónimo"} <span className="text-xs font-normal text-sb-variant">{r.role ? `· ${r.role}` : ""}</span></p>

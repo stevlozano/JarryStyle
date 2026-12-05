@@ -53,13 +53,13 @@ export default async function AdminPerfil() {
               { v: done.n, l: "Cortes hechos" },
               { v: formatPEN(total), l: "Ingresos" },
             ].map((x) => (
-              <div key={x.l} className="rounded-2xl bg-white/[0.06] px-2 py-3.5">
+              <div key={x.l} className="rounded-box bg-white/[0.06] px-2 py-3.5">
                 <p className="whitespace-nowrap text-base font-semibold tracking-tight tabular-nums sm:text-lg">{x.v}</p>
                 <p className="mt-0.5 text-[11px] text-white/50">{x.l}</p>
               </div>
             ))}
           </div>
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-4 text-sm">
+          <div className="mt-4 flex items-center gap-3 rounded-box bg-white/[0.06] p-4 text-sm">
             <DoorOpen className="size-4 shrink-0 text-white/60" />
             <span className="text-white/70">Tu entrada privada:</span>
             <code className="ml-auto rounded-lg bg-white/10 px-2 py-0.5 text-xs">/adminbarber</code>

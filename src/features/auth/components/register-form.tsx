@@ -49,7 +49,7 @@ export function RegisterForm({ initialPassword, signedInAs }: { initialPassword:
       </TextField>
 
       {/* Correo de acceso: lo crea el sistema mientras escribes */}
-      <div className="rounded-2xl bg-sb-low p-4">
+      <div className="rounded-box bg-sb-low p-4">
         <p className="flex items-center gap-2 text-xs font-medium text-sb-variant"><Sparkles className="size-3.5" /> Tu correo de acceso se crea solo</p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.p key={preview ?? "vacío"} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease }}
@@ -113,7 +113,7 @@ function Created({ email, password, name }: { email: string; password: string; n
 function Credential({ icon: Icon, label, value, mono }: { icon: typeof Mail; label: string; value: string; mono?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-sb-low px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-box bg-sb-low px-3 py-2.5">
       <Icon className="size-4 shrink-0 text-sb-variant" />
       <div className="min-w-0 flex-1">
         <p className="text-[11px] text-sb-variant">{label}</p>

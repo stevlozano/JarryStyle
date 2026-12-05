@@ -79,8 +79,8 @@ export default async function DevVideo() {
           <ul className="flex flex-col gap-1 p-3">
             {v.rewinds.length === 0 && <li className="p-4 text-sm text-sb-variant">Sin repeticiones aún.</li>}
             {v.rewinds.map((r) => (
-              <li key={r.sec} className="relative overflow-hidden rounded-xl px-4 py-3">
-                <span className="absolute inset-y-0 left-0 rounded-xl bg-sb-low" style={{ width: `${(r.n / v.rewinds[0].n) * 100}%` }} />
+              <li key={r.sec} className="relative overflow-hidden rounded-box px-4 py-3">
+                <span className="absolute inset-y-0 left-0 rounded-box bg-sb-low" style={{ width: `${(r.n / v.rewinds[0].n) * 100}%` }} />
                 <span className="relative flex justify-between text-sm"><span>Segundo {r.sec}</span><span className="font-semibold tabular-nums">{r.n}×</span></span>
               </li>
             ))}

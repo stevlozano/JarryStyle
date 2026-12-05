@@ -45,7 +45,7 @@ function PlanSelect({ catalog, value, legacy, onPick }: { catalog: CatalogItem[]
     return (
       <div className="flex flex-col gap-1">
         <Label>Plan</Label>
-        <p className="rounded-xl bg-sb-low p-3 text-[12.5px] text-sb-variant">
+        <p className="rounded-box bg-sb-low p-3 text-[12.5px] text-sb-variant">
           Aún no tienes planes. Créalos en <Link href="/dev/planes" className="font-medium text-sb-on underline">Mis planes</Link> y luego elígelos aquí.
         </p>
       </div>
@@ -203,7 +203,7 @@ export function PlansBoard({ admins, catalog, today, appUrl, whatsappApi }: { ad
         {created && (
           <>
             <p className="text-sm text-sb-variant">Entrégale estos datos. Solo se muestran ahora: la contraseña no se puede volver a ver.</p>
-            <div className="rounded-xl bg-sb-low p-4 font-mono text-sm">
+            <div className="rounded-box bg-sb-low p-4 font-mono text-sm">
               <p>Entrada: {appUrl}/adminbarber</p>
               <p>Correo: {created.email}</p>
               <p>Contraseña: {created.password}</p>
@@ -249,7 +249,7 @@ export function PlansBoard({ admins, catalog, today, appUrl, whatsappApi }: { ad
           <SelectField label="Método" value={pay.method} onChange={(method) => setPay((x) => ({ ...x, method }))} options={METHODS} />
         </div>
         )}
-        <p className="flex items-center gap-2 rounded-xl bg-sb-low p-3 text-sm">
+        <p className="flex items-center gap-2 rounded-box bg-sb-low p-3 text-sm">
           <Check className="size-4 shrink-0" />
           {pay.oneTime
             ? (() => { const left = Math.max(0, pay.balance - cents(pay.amount)); return left === 0 ? <>Con este pago la compra queda <b>pagada por completo</b>.</> : <>Saldo después del pago: <b>{formatPEN(left)}</b> (vence el {day(pay.nextDueOn)})</>; })()
@@ -262,7 +262,7 @@ export function PlansBoard({ admins, catalog, today, appUrl, whatsappApi }: { ad
       <FormModal open={!!detail} onOpenChange={(o) => !o && setDetail(null)} title="Detalle de la venta" submitLabel="Cerrar" onSubmit={() => setDetail(null)}>
         {detail && (
           <div id="sale-detail" className="flex flex-col gap-3 text-sm">
-            <div className="rounded-xl bg-sb-low p-4">
+            <div className="rounded-box bg-sb-low p-4">
               <p className="text-[10px] uppercase tracking-wider text-sb-variant/70">Cliente</p>
               <p className="font-semibold">{detail.name}</p>
               <p className="text-xs text-sb-variant">{detail.email} · {detail.phone}</p>

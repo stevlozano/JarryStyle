@@ -63,7 +63,7 @@ export function InstallApp({ portal, dark = false, className }: { portal: Portal
 
   if (mode === "ios") {
     return (
-      <div className={cn("flex items-start gap-2 rounded-2xl px-4 py-3 text-[12px] leading-relaxed", tone, className)}>
+      <div className={cn("flex items-start gap-2 rounded-box px-4 py-3 text-[12px] leading-relaxed", tone, className)}>
         <Download className="mt-0.5 size-4 shrink-0" />
         <span className="flex-1">Instala <b>{NAME[portal]}</b>: toca <Share className="inline size-3.5" /> Compartir → «Agregar a inicio».</span>
         <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 font-medium underline-offset-2 hover:underline"

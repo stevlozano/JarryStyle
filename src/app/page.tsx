@@ -89,7 +89,7 @@ export default async function Home() {
       <section className="mx-auto grid max-w-6xl gap-10 px-5 py-24 sm:px-6 lg:grid-cols-2 lg:items-center">
         <Reveal className="relative aspect-square overflow-hidden rounded-[2.5rem]">
           <Photo src={photos.clipper} alt="Corte con máquina" className="absolute inset-0" sizes="(max-width: 1024px) 100vw, 50vw" />
-          <div className="absolute bottom-5 left-5 right-5 rounded-3xl bg-white/90 p-5 text-neutral-950 backdrop-blur dark:bg-neutral-950/80 dark:text-white">
+          <div className="absolute bottom-5 left-5 right-5 rounded-box bg-white/90 p-5 text-neutral-950 backdrop-blur dark:bg-neutral-950/80 dark:text-white">
             <p className="text-xs text-neutral-500 dark:text-white/60">Promo para clientes</p>
             <p className="mt-1 text-2xl font-semibold">20% en tu próximo corte</p>
           </div>

@@ -54,7 +54,7 @@ export default async function DevAdmins() {
           <ul className="flex flex-col gap-0.5 p-3">
             {notices.length === 0 && <li className="p-4 text-sm text-sb-variant">Aún no hay avisos.</li>}
             {notices.map((n) => (
-              <li key={n.id} className="rounded-xl px-3 py-2.5 hover:bg-sb-low">
+              <li key={n.id} className="rounded-box px-3 py-2.5 hover:bg-sb-low">
                 <div className="flex items-center gap-2 text-xs">
                   <span className={cn("size-2 rounded-full", n.kind === "overdue" ? "bg-red-500" : n.kind === "paid" ? "bg-emerald-500" : "bg-amber-500")} />
                   <span className="font-semibold">{KIND[n.kind]}</span>
@@ -72,7 +72,7 @@ export default async function DevAdmins() {
           <ul className="flex flex-col gap-0.5 p-3">
             {payments.length === 0 && <li className="p-4 text-sm text-sb-variant">Aún no hay pagos.</li>}
             {payments.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-sb-low">
+              <li key={p.id} className="flex items-center gap-3 rounded-box px-3 py-2.5 text-sm hover:bg-sb-low">
                 <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
                 <span className="text-xs text-sb-variant">{METHOD[p.method]} · {p.months === 0 ? "pago único (compra)" : <>{p.months} {p.months === 1 ? "mes" : "meses"} · próximo {formatDate(p.coversTo, { weekday: undefined, month: "short" })}</>}</span>
                 <span className="w-20 text-right font-semibold tabular-nums">{formatPEN(p.amountCents)}</span>

@@ -53,7 +53,7 @@ function PasswordSection({ portal, changedAt }: { portal: Portal; changedAt: str
   }, [state]);
   return (
     <Section icon={KeyRound} title="Contraseñas" desc="Tu contraseña actual y cómo cambiarla.">
-      <div className="rounded-2xl bg-default/70 p-4">
+      <div className="rounded-box bg-default/70 p-4">
         <p className="text-xs text-muted">Contraseña actual</p>
         <p className="mt-1 font-mono text-lg tracking-[0.3em]">••••••••••</p>
         <p className="mt-2 text-xs text-muted">
@@ -92,9 +92,9 @@ function TwoFactorSection({ portal, enabled }: { portal: Portal; enabled: boolea
       </Switch>
 
       {setup && !on && (
-        <div className="mt-5 flex flex-col items-center gap-4 rounded-2xl bg-default/70 p-5 text-center">
+        <div className="mt-5 flex flex-col items-center gap-4 rounded-box bg-default/70 p-5 text-center">
           <p className="text-sm">1. Escanea con Google Authenticator, Authy o similar.</p>
-          <Image src={setup.qr} alt="Código QR para la app autenticadora" width={180} height={180} className="rounded-xl" unoptimized />
+          <Image src={setup.qr} alt="Código QR para la app autenticadora" width={180} height={180} className="rounded-box" unoptimized />
           <p className="break-all font-mono text-xs text-muted">{setup.secret}</p>
           <p className="text-sm">2. Escribe el código de 6 dígitos.</p>
           <InputOTP maxLength={6} value={code} onChange={setCode}>
@@ -113,7 +113,7 @@ function TwoFactorSection({ portal, enabled }: { portal: Portal; enabled: boolea
       )}
 
       {askPwd && (
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-default/70 p-5">
+        <div className="mt-5 flex flex-col gap-3 rounded-box bg-default/70 p-5">
           <TextField type="password" value={pwd} onChange={setPwd}>
             <Label>Confirma con tu contraseña</Label>
             <Input autoComplete="current-password" />
@@ -158,7 +158,7 @@ function FingerprintSection({ portal, passkeys }: { portal: Portal; passkeys: Pr
         <>
           <ul className="mb-4 grid gap-2">
             {passkeys.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-default/70 p-3">
+              <li key={p.id} className="flex items-center gap-3 rounded-box bg-default/70 p-3">
                 <Smartphone className="size-4 text-muted" />
                 <div className="flex-1">
                   <p className="text-sm font-medium">{p.deviceName}</p>

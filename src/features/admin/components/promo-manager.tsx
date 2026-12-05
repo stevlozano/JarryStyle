@@ -213,7 +213,7 @@ function CouponSheet({ p, status, today, target, pending, onClose, onToggle, onE
           </div>
           <div className="flex flex-col gap-4 px-6 pb-6 pt-5">
             {p.description && <p className="text-sm text-sb-variant">{p.description}</p>}
-            <div className="rounded-2xl bg-sb-low p-4">
+            <div className="rounded-box bg-sb-low p-4">
               <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-sb-variant"><CalendarRange className="size-3.5" /> Vigencia</p>
               <p className="mt-1 text-sm font-semibold">
                 {p.startsOn || p.endsOn ? <>{p.startsOn ? shortDate(p.startsOn) : "Desde ya"} → {p.endsOn ? shortDate(p.endsOn) : "sin fecha de fin"}</> : "Siempre (sin fechas)"}
