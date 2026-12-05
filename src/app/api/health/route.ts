@@ -22,6 +22,9 @@ export async function GET(req: Request) {
     APP_URL: env("APP_URL") ? "ok" : "falta",
     RP_ID: env("RP_ID") ? "ok" : "falta",
     VAPID_push: env("NEXT_PUBLIC_VAPID_PUBLIC_KEY") && env("VAPID_PRIVATE_KEY") ? "ok" : "falta",
+    R2_fotos: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"].every(env) ? "ok" : "falta",
+    IA_cabello_GEMINI_API_KEY: env("GEMINI_API_KEY") ? "ok" : "falta",
+    IA_simulacion_CF_AI_TOKEN: env("CF_AI_TOKEN") && (env("CF_ACCOUNT_ID") || env("R2_ACCOUNT_ID")) ? "ok" : "falta",
   };
 
   let database: Record<string, unknown> = { conexion: "sin probar" };
