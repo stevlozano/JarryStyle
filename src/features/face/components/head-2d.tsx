@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HEAD_SHAPES, type CutStyle } from "../shapes";
 import { hairAt, mix, sstep, type Head } from "./hair-model";
 
@@ -125,7 +125,39 @@ function draw(cv: HTMLCanvasElement, head: Head, style: CutStyle | null, view: "
   ctx.restore();
 }
 
-export function Head2D({ shape, cut, className }: { shape: string; cut: CutStyle | null; className?: string }) {
+/** Nombre de la foto pregenerada (cabeza escaneada con el corte) en public/cuts */
+export function cutPhotoName(shape: string, cut: string, view: "front" | "side") {
+  const slug = cut.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${shape}-${slug}-${view}`;
+}
+
+/**
+ * Vista 2D: fotos realistas pregeneradas con la cabeza 3D (frente y perfil). Pesan poco y no usan WebGL.
+ * Si falta la foto de una combinación, se dibuja el corte en el canvas como respaldo.
+ */
+export function Head2D({ shape, cut, cutName, className }: { shape: string; cut: CutStyle | null; cutName?: string | null; className?: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const key = cutName ? `${shape}|${cutName}` : null;
+  if (cutName && failed !== key) {
+    return (
+      <div className={className}>
+        <div className="grid h-full grid-cols-2 gap-1 px-2 pb-12 pt-12">
+          {(["front", "side"] as const).map((v) => (
+            <figure key={v} className="relative min-h-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- imagen estática liviana, sin optimizador */}
+              <img key={`${key}-${v}`} src={`/cuts/${cutPhotoName(shape, cutName, v)}.webp`} alt={`${cutName}, ${v === "front" ? "de frente" : "de perfil"}`}
+                onError={() => setFailed(key)} decoding="async" className="size-full animate-[sb-fade-in_350ms_ease-out] object-contain [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" />
+              <figcaption className="absolute inset-x-0 bottom-0 text-center text-[11px] text-white/55">{v === "front" ? "Frente" : "Perfil"}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return <Head2DDrawn shape={shape} cut={cut} className={className} />;
+}
+
+function Head2DDrawn({ shape, cut, className }: { shape: string; cut: CutStyle | null; className?: string }) {
   const front = useRef<HTMLCanvasElement>(null);
   const side = useRef<HTMLCanvasElement>(null);
 

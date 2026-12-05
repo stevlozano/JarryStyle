@@ -238,9 +238,14 @@ type Props = {
   quality?: "full" | "lite";
   /** Se llama una vez si el 3D va lento de verdad en este equipo (menos de ~22 cuadros por segundo) */
   onSlow?: () => void;
+  /** Solo para generar las fotos de la vista 2D: ángulo fijo y entrega la imagen al terminar la transición */
+  fixedAngle?: number;
+  onCapture?: (webp: string) => void;
 };
 
-export default function Head3D({ shape, cut, className, quality = "full", onSlow }: Props) {
+export default function Head3D({ shape, cut, className, quality = "full", onSlow, fixedAngle, onCapture }: Props) {
+  const captureRef = useRef(onCapture);
+  useEffect(() => { captureRef.current = onCapture; }, [onCapture]);
   const host = useRef<HTMLDivElement>(null);
   const slowRef = useRef(onSlow);
   useEffect(() => { slowRef.current = onSlow; }, [onSlow]);
@@ -335,7 +340,7 @@ export default function Head3D({ shape, cut, className, quality = "full", onSlow
 
       let from = build(base, normals, roots, HEAD_SHAPES.oval, null);
       let to = from;
-      let t0 = 0, progress = 1;
+      let t0 = 0, progress = 1, shotIn = -1;
       const DURATION = 750;
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const hp = headGeo.attributes.position.array as Float32Array;
@@ -370,6 +375,7 @@ export default function Head3D({ shape, cut, className, quality = "full", onSlow
           to = build(base, normals, roots, HEAD_SHAPES[shape] ?? HEAD_SHAPES.oval, cut);
           t0 = performance.now();
           progress = still ? 1 : 0;
+          shotIn = 4;
           if (still) apply(1);
         },
       };
@@ -422,8 +428,10 @@ export default function Head3D({ shape, cut, className, quality = "full", onSlow
           // Tras soltar, vuelve a balancearse despacio para mostrar frente y perfiles
           if (!still && now - idleSince > 1800) rotY += (Math.sin(now / 1600) * 0.75 - rotY) * 0.02;
         }
+        if (fixedAngle !== undefined) rotY = fixedAngle;
         group.rotation.y = rotY;
         renderer.render(scene, camera);
+        if (progress >= 1 && shotIn > 0 && --shotIn === 0) captureRef.current?.(renderer.domElement.toDataURL("image/webp", 0.85));
       };
       raf = requestAnimationFrame(loop);
 

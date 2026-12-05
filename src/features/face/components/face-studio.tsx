@@ -248,7 +248,7 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
         <h3 className="px-1 text-sm font-semibold">Cortes recomendados · {info.label.toLowerCase()}</h3>
         {/* Vista del corte que se está mirando: 3D o 2D según lo que aguante el equipo */}
         <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-          <CutView shape={confirmed} cut={CUT_STYLES[preview.name] ?? null} className="h-80 w-full" />
+          <CutView shape={confirmed} cut={CUT_STYLES[preview.name] ?? null} cutName={preview.name} className="h-80 w-full" />
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
             <div>
               <p className="text-[11px] uppercase tracking-wider text-white/60">Rostro {info.label.toLowerCase()}</p>
@@ -485,7 +485,7 @@ function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopN
         </div>
         {row.chosenCut && (
           <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-            <CutView shape={shape} cut={CUT_STYLES[row.chosenCut] ?? null} className="h-72 w-full" />
+            <CutView shape={shape} cut={CUT_STYLES[row.chosenCut] ?? null} cutName={row.chosenCut} className="h-72 w-full" />
             <div className="pointer-events-none absolute inset-x-0 top-0 p-4">
               <p className="text-[11px] uppercase tracking-wider text-white/60">Corte elegido</p>
               <p className="font-semibold">{row.chosenCut}</p>

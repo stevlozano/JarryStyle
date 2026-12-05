@@ -17,7 +17,7 @@ const Head3D = dynamic(() => import("./head-3d"), {
  * Vista del corte que se adapta al equipo: 3D completo, 3D liviano o 2D (frente y perfil).
  * Si el 3D va lento, cambia sola a 2D y lo recuerda; el barbero puede cambiar a mano con el botón.
  */
-export function CutView({ shape, cut, className }: { shape: string; cut: CutStyle | null; className?: string }) {
+export function CutView({ shape, cut, cutName, className }: { shape: string; cut: CutStyle | null; cutName?: string | null; className?: string }) {
   const [view, setView] = useState<Decision | null>(null);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function CutView({ shape, cut, className }: { shape: string; cut: CutStyl
   return (
     <div className={cn("relative", className)}>
       {view?.mode === "3d" && <Head3D key={view.quality} shape={shape} cut={cut} quality={view.quality} onSlow={slow} className="size-full" />}
-      {view?.mode === "2d" && <Head2D shape={shape} cut={cut} className="size-full" />}
+      {view?.mode === "2d" && <Head2D shape={shape} cut={cut} cutName={cutName} className="size-full" />}
 
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
         <p className="pointer-events-none min-w-0 text-[11px] leading-tight text-white/55">
