@@ -224,7 +224,9 @@ function MobileNav({ items, activeHref, dark, onToggleTheme, signOut }: { items:
           <div ref={morph} className="t-morph" data-open={open ? "true" : "false"} style={open ? { height } : undefined}>
             <div className="t-morph-menu flex flex-col" role="menu">
               <div className="scroll-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                <div ref={menu} className="flex flex-col gap-0.5 p-3 pb-2">
+                {/* Ancho fijo (el del menú abierto): así el alto se mide bien aunque el contenedor
+                    todavía esté creciendo desde el botón de 48 px; si no, los textos se parten y sobra espacio */}
+                <div ref={menu} className="flex flex-col gap-0.5 p-3 pb-2" style={{ width: "min(288px, calc(100vw - 32px))" }}>
                   <p className="px-2.5 pb-2 pt-1 text-xl font-semibold tracking-tight">Opciones</p>
                   {extra.map((i) => {
                     const Icon = navIcons[i.icon];
