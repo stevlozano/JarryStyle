@@ -34,17 +34,20 @@ const TEXTURE: Record<string, string> = {
 };
 
 /** Instrucción completa para editar la foto: solo cambia el pelo, la persona sigue siendo la misma */
-export function haircutPrompt(what: { cut: string } | { custom: string } | null, texture?: string | null, color?: string | null) {
+export function haircutPrompt(what: { cut: string } | { shop: { name: string; description: string | null } } | { custom: string } | null, texture?: string | null, color?: string | null) {
   if (!what) return null;
-  // «Lo de siempre»: la descripción viene en español, tal como la dice el cliente
+  const clean = (t: string) => t.replace(/["\\\n]/g, " ").trim().slice(0, 200);
+  // Cortes del Catálogo del panel y «lo de siempre»: vienen en español, como los escribe el barbero
   const style = "cut" in what
     ? CUT_PROMPTS[what.cut]
-    : `the haircut the client always gets, described by the barber in Spanish as "${what.custom.replace(/["\\]/g, "")}" (interpret it with standard barbershop terminology)`;
+    : "shop" in what
+      ? `the barbershop's haircut called "${clean(what.shop.name)}"${what.shop.description ? `, described as "${clean(what.shop.description)}"` : ""} (written in Spanish; interpret it with standard barbershop terminology${CUT_PROMPTS[what.shop.name] ? `: ${CUT_PROMPTS[what.shop.name]}` : ""})`
+      : `the haircut the client always gets, described by the barber in Spanish as "${clean(what.custom)}" (interpret it with standard barbershop terminology)`;
   if (!style) return null;
   const hair = texture && TEXTURE[texture] ? `Keep the person's natural ${TEXTURE[texture]} hair texture` : "Keep the person's natural hair texture";
   return (
     `Edit this photo so this exact same person has a fresh barbershop haircut: ${style}. ` +
-    `${hair}${color ? ` and the same hair color (${color})` : " and the same hair color"}; the hair must look real, with natural strands and a believable hairline. ` +
+    `${hair}${color ? ` and exactly the same hair color (${color})` : " and exactly the same hair color as in the photo"}, never dyed or bleached; the hair must look real, with natural strands and a believable hairline. ` +
     "Do not change anything else: same face, identity, age, skin, facial features, facial hair (unless the haircut says otherwise), expression, head angle, clothing, background and lighting. " +
     "Photorealistic, like a photo taken right after the haircut."
   );

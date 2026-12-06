@@ -11,10 +11,12 @@ type SimTask = { status: "idle" } | { status: "loading" } | { status: "ok"; data
  * Vista 2D del corte: «En su foto» (la IA pinta el corte sobre la foto del cliente) o «Referencia»
  * (foto real del corte). Sin IA, solo la referencia.
  */
-export function CutPreview({ ai, cutName, photo, sim, canSimulate, aiNote, onSimulate, className }: {
+export function CutPreview({ ai, cutName, refImage, photo, sim, canSimulate, aiNote, onSimulate, className }: {
   /** El cliente aceptó la IA */
   ai: boolean;
   cutName: string;
+  /** Foto propia del corte (los cortes del Catálogo del panel); si no, la de referencia de la guía */
+  refImage?: string;
   /** Foto del cliente (data URL) */
   photo: string;
   sim: SimTask | undefined;
@@ -32,7 +34,10 @@ export function CutPreview({ ai, cutName, photo, sim, canSimulate, aiNote, onSim
   return (
     <div className={cn("relative", className)}>
       {shown === "ref" ? (
-        <CutReference cutName={cutName} className="size-full" />
+        refImage ? (
+          // eslint-disable-next-line @next/next/no-img-element -- foto del servicio del Catálogo (R2 o Pexels)
+          <img src={refImage} alt={`Corte ${cutName}`} decoding="async" className="size-full animate-[sb-fade-in_350ms_ease-out] object-cover object-[50%_25%]" />
+        ) : <CutReference cutName={cutName} className="size-full" />
       ) : (
         <div className="relative size-full overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element -- foto local del cliente o imagen devuelta por la IA */}

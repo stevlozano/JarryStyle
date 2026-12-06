@@ -74,8 +74,8 @@ export function useFaceAi(image: string, enabled: boolean, keepPhoto: boolean) {
     };
   }, [image, enabled, keepPhoto]);
 
-  /** id: con qué nombre se guarda el resultado; what: un corte del catálogo o la descripción de «lo de siempre» */
-  const simulate = useCallback(async (id: string, what: { cut: string } | { custom: string }) => {
+  /** id: con qué nombre se guarda el resultado; what: un corte de la guía, uno del Catálogo del panel o «lo de siempre» */
+  const simulate = useCallback(async (id: string, what: { cut: string } | { service: string } | { custom: string }) => {
     if (!photoKey) return;
     setSims((s) => ({ ...s, [id]: { status: "loading" } }));
     const reading = hair.status === "ok" ? hair.data : null;

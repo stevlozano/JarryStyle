@@ -21,19 +21,21 @@ import type { FaceAnalysisRow } from "../queries";
 
 type ClientOpt = { id: string; name: string; phone: string };
 type ServiceOpt = { id: string; name: string };
-type Props = { clients: ClientOpt[]; services: ServiceOpt[]; history: FaceAnalysisRow[]; retentionDays: number; shopName: string; photosEnabled: boolean; aiEnabled: boolean };
+/** Un corte de las carpetas del Catálogo del panel (p. ej. «Cortes › Degradados») */
+export type ShopCut = { id: string; name: string; description: string | null; image: string; folder: string };
+type Props = { clients: ClientOpt[]; services: ServiceOpt[]; shopCuts: ShopCut[]; history: FaceAnalysisRow[]; retentionDays: number; shopName: string; photosEnabled: boolean; aiEnabled: boolean };
 
 /** Contorno del rostro en la malla de MediaPipe (en orden) */
 const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
 
-type Pick = { kind: "rec" | "other"; name: string } | { kind: "usual" };
-/** Todos los cortes del catálogo (sin repetir), para «Otro corte» */
+type Pick = { kind: "rec" | "other"; name: string } | { kind: "shop"; id: string } | { kind: "usual" };
+/** Cortes de la guía (sin repetir): para «Otro corte» solo si el panel aún no tiene carpetas de cortes */
 const OTHER_CUTS = [...new Set(SHAPES.flatMap((s) => SHAPE_INFO[s].cuts.map((c) => c.name)))].sort((a, b) => a.localeCompare(b, "es"));
 
 const shortDate = (d: Date) => new Date(d).toLocaleDateString("es-PE", { day: "numeric", month: "short" });
 const daysLeft = (d: Date) => Math.max(0, Math.ceil((new Date(d).getTime() - Date.now()) / 86_400_000));
 
-export function FaceStudio({ clients, services, history, retentionDays, shopName, photosEnabled, aiEnabled }: Props) {
+export function FaceStudio({ clients, services, shopCuts, history, retentionDays, shopName, photosEnabled, aiEnabled }: Props) {
   const [tab, setTab] = useState<"nuevo" | "historial">("nuevo");
   return (
     <div className="mx-auto max-w-2xl">
@@ -45,14 +47,14 @@ export function FaceStudio({ clients, services, history, retentionDays, shopName
           </button>
         ))}
       </div>
-      {tab === "nuevo" ? <NewAnalysis clients={clients} services={services} shopName={shopName} photosEnabled={photosEnabled} aiEnabled={aiEnabled} /> : <HistoryList history={history} retentionDays={retentionDays} shopName={shopName} />}
+      {tab === "nuevo" ? <NewAnalysis clients={clients} services={services} shopCuts={shopCuts} shopName={shopName} photosEnabled={photosEnabled} aiEnabled={aiEnabled} /> : <HistoryList history={history} retentionDays={retentionDays} shopName={shopName} />}
     </div>
   );
 }
 
 /* ───────────── Nuevo análisis ───────────── */
 
-function NewAnalysis({ clients, services, shopName, photosEnabled, aiEnabled }: Omit<Props, "history" | "retentionDays">) {
+function NewAnalysis({ clients, services, shopCuts, shopName, photosEnabled, aiEnabled }: Omit<Props, "history" | "retentionDays">) {
   const [clientName, setClientName] = useState("");
   const [clientId, setClientId] = useState<string | null>(null);
   const [minor, setMinor] = useState(false);
@@ -82,7 +84,7 @@ function NewAnalysis({ clients, services, shopName, photosEnabled, aiEnabled }: 
   if (capture && consentAt)
     return (
       <Result
-        capture={capture} services={services} shopName={shopName}
+        capture={capture} services={services} shopCuts={shopCuts} shopName={shopName}
         client={{ id: clientId, name: clientName.trim() }} consent={{ name: consentName, at: consentAt, signature, keepPhoto: photosEnabled && keepPhoto, ai: aiEnabled && useAi }}
         onRetake={() => { setCapture(null); setCamera(true); }} onNew={reset}
       />
@@ -156,8 +158,8 @@ function NewAnalysis({ clients, services, shopName, photosEnabled, aiEnabled }: 
   );
 }
 
-function Result({ capture, services, shopName, client, consent, onRetake, onNew }: {
-  capture: Capture; services: ServiceOpt[]; shopName: string;
+function Result({ capture, services, shopCuts, shopName, client, consent, onRetake, onNew }: {
+  capture: Capture; services: ServiceOpt[]; shopCuts: ShopCut[]; shopName: string;
   client: { id: string | null; name: string }; consent: { name: string; at: Date; signature: string | null; keepPhoto: boolean; ai: boolean };
   onRetake: () => void; onNew: () => void;
 }) {
@@ -185,11 +187,19 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
   const [exporting, setExporting] = useState(false);
   const info = SHAPE_INFO[confirmed];
   // Si cambia la forma confirmada, un recomendado de la forma anterior ya no vale
-  const sel: Pick | null = pick?.kind === "rec" && !info.cuts.some((c) => c.name === pick.name) ? null : pick;
+  const shop = pick?.kind === "shop" ? shopCuts.find((c) => c.id === pick.id) : undefined;
+  const sel: Pick | null = (pick?.kind === "rec" && !info.cuts.some((c) => c.name === pick.name)) || (pick?.kind === "shop" && !shop) ? null : pick;
   const usual = usualText.trim();
-  const shownName = sel?.kind === "usual" ? "Lo de siempre" : (sel?.name ?? info.cuts[0].name);
-  const simKey = sel?.kind === "usual" ? `usual:${usual}` : shownName;
-  const chosenCut = !sel ? null : sel.kind === "usual" ? (usual ? `Lo de siempre: ${usual}`.slice(0, 80) : null) : sel.name;
+  const shownName = sel?.kind === "usual" ? "Lo de siempre" : sel?.kind === "shop" ? shop!.name : (sel?.name ?? info.cuts[0].name);
+  const simKey = sel?.kind === "usual" ? `usual:${usual}` : sel?.kind === "shop" ? `shop:${sel.id}` : shownName;
+  const chosenCut = !sel ? null : sel.kind === "usual" ? (usual ? `Lo de siempre: ${usual}`.slice(0, 80) : null) : shownName.slice(0, 80);
+  // Los cortes del panel, agrupados por carpeta (en el orden del Catálogo)
+  const shopGroups = useMemo(() => {
+    const m = new Map<string, ShopCut[]>();
+    shopCuts.forEach((c) => m.set(c.folder, [...(m.get(c.folder) ?? []), c]));
+    return [...m];
+  }, [shopCuts]);
+  const pickShop = (c: ShopCut) => { setPick({ kind: "shop", id: c.id }); setServiceId(c.id); };
   const avoidWhy = sel?.kind === "other" ? info.avoid.find((a) => a.name === sel.name)?.why : undefined;
   const traits = { ...(hairType ? { hairType } : {}), ...Object.fromEntries(Object.entries(flags).filter(([, v]) => v)) };
 
@@ -281,13 +291,13 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
         <h3 className="px-1 text-sm font-semibold">Elige el corte · rostro {info.label.toLowerCase()}</h3>
         {/* Vista del corte elegido: en la foto del cliente (IA) o foto real de referencia */}
         <div className="relative overflow-hidden rounded-box bg-gradient-to-b from-neutral-900 to-neutral-700 text-white">
-          <CutPreview key={simKey} ai={consent.ai} cutName={shownName} photo={capture.image} sim={ai.sims[simKey]}
+          <CutPreview key={simKey} ai={consent.ai} cutName={shownName} refImage={shop?.image} photo={capture.image} sim={ai.sims[simKey]}
             canSimulate={!!ai.photoKey && (sel?.kind !== "usual" || usual.length >= 3)}
             aiNote={ai.upload.status === "error" ? `No se pudo preparar la foto para la IA: ${ai.upload.error}` : sel?.kind === "usual" && usual.length < 3 ? "Escribe abajo cómo se lo corta siempre para simularlo" : null}
-            onSimulate={() => ai.simulate(simKey, sel?.kind === "usual" ? { custom: usual } : { cut: shownName })} className="h-[26rem] w-full" />
+            onSimulate={() => ai.simulate(simKey, sel?.kind === "usual" ? { custom: usual } : sel?.kind === "shop" ? { service: sel.id } : { cut: shownName })} className="h-[26rem] w-full" />
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-white/60">{!sel ? "Recomendado n.º 1" : sel.kind === "rec" ? "Recomendado" : sel.kind === "other" ? "Otro corte" : "Lo de siempre"}</p>
+              <p className="text-[11px] uppercase tracking-wider text-white/60">{!sel ? "Recomendado n.º 1" : sel.kind === "rec" ? "Recomendado" : sel.kind === "shop" ? shop!.folder : sel.kind === "other" ? "Otro corte" : "Lo de siempre"}</p>
               <p className="truncate font-semibold">{sel?.kind === "usual" ? (usual || "Lo de siempre") : shownName}</p>
             </div>
             {chosenCut && <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-black"><Check className="size-3.5" /> Elegido</span>}
@@ -314,9 +324,32 @@ function Result({ capture, services, shopName, client, consent, onRetake, onNew 
 
         <p className="px-1 pt-3 text-xs font-semibold uppercase tracking-wider text-sb-variant">¿No le gusta ninguno?</p>
         <div className="grid grid-cols-2 gap-2">
-          <Chip on={sel?.kind === "other"} onClick={() => setPick({ kind: "other", name: sel?.kind === "other" ? sel.name : OTHER_CUTS.find((n) => !info.cuts.some((c) => c.name === n))! })}>Otro corte</Chip>
+          <Chip on={sel?.kind === "other" || sel?.kind === "shop"} onClick={() => {
+            if (sel?.kind === "other" || sel?.kind === "shop") return;
+            if (shopCuts.length) pickShop(shopCuts[0]);
+            else setPick({ kind: "other", name: OTHER_CUTS.find((n) => !info.cuts.some((c) => c.name === n))! });
+          }}>Otro corte</Chip>
           <Chip on={sel?.kind === "usual"} onClick={() => setPick({ kind: "usual" })}>Lo de siempre</Chip>
         </div>
+        {sel?.kind === "shop" && (
+          <div className="sb-card space-y-4 p-4">
+            <p className="text-xs text-sb-variant">Tus cortes del Catálogo:</p>
+            {shopGroups.map(([folder, cuts]) => (
+              <div key={folder} className="space-y-2">
+                <p className="text-xs font-semibold text-sb-variant">{folder}</p>
+                <div className="flex flex-wrap gap-2">
+                  {cuts.map((c) => (
+                    <button key={c.id} type="button" aria-pressed={sel.id === c.id} onClick={() => pickShop(c)}
+                      className={cn("min-h-10 rounded-full px-3.5 text-sm font-semibold transition-all active:scale-95", sel.id === c.id ? "bg-sb-primary text-sb-on-primary" : "bg-sb-low text-sb-on")}>
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {shop?.description && <p className="text-sm text-sb-variant">{shop.description}</p>}
+          </div>
+        )}
         {sel?.kind === "other" && (
           <div className="sb-card space-y-3 p-4">
             <p className="text-xs text-sb-variant">Elige del catálogo de cortes:</p>
