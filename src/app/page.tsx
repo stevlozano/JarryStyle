@@ -9,7 +9,9 @@ import { Reveal } from "@/components/motion/reveal";
 import { Hero } from "@/features/marketing/hero";
 import { Marquee } from "@/features/marketing/marquee";
 import { PhonePreview } from "@/features/marketing/phone-preview";
-import { getCatalog } from "@/features/catalog/queries";
+import { bestDiscount, getActivePromotions, getCatalog, type CategoryNode } from "@/features/catalog/queries";
+import { getSettings } from "@/features/booking/queries";
+import { openStatus } from "@/features/booking/open-status";
 import { formatPEN } from "@/lib/money";
 import { photos, serviceImage } from "@/lib/photos";
 
@@ -17,13 +19,38 @@ import { photos, serviceImage } from "@/lib/photos";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const { tree, services } = await getCatalog();
+  const [{ tree, services, categories }, promos, settings] = await Promise.all([getCatalog(), getActivePromotions(), getSettings()]);
   const featured = tree.flatMap((c) => [...c.services, ...c.children.flatMap((ch) => ch.services)]).slice(0, 6);
+
+  // Datos reales para la portada: estado de hoy, dirección y precio de entrada
+  const status = openStatus(settings);
+  const minPrice = services.length ? Math.min(...services.map((x) => x.priceCents)) : null;
+  const heroInfo = {
+    openNow: status.openNow,
+    statusLabel: status.label,
+    address: settings.address,
+    mapsUrl: settings.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.address)}` : null,
+    fromPrice: minPrice !== null ? formatPEN(minPrice) : null,
+  };
+
+  // Carta de precios: todos los servicios por carpeta principal (con sus subcarpetas), y el precio con cuenta si hay promo
+  const allIn = (c: CategoryNode): CategoryNode["services"] => [...c.services, ...c.children.flatMap(allIn)];
+  const menu = tree.map((c) => ({ id: c.id, name: c.name, items: allIn(c) })).filter((g) => g.items.length > 0);
+  const memberPrice = (sv: CategoryNode["services"][number]) => {
+    const d = bestDiscount(sv, promos, categories);
+    return d && d.cents > 0 ? sv.priceCents - d.cents : null;
+  };
+
+  // Promo destacada: la de mayor porcentaje (o el mayor monto fijo) entre las activas hoy
+  const topPromo = [...promos].sort((a, b) => (a.kind === b.kind ? b.value - a.value : a.kind === "percent" ? -1 : 1))[0] ?? null;
+  const promoTarget = topPromo?.serviceId
+    ? services.find((x) => x.id === topPromo.serviceId)?.name
+    : topPromo?.categoryId ? categories.find((c) => c.id === topPromo.categoryId)?.name : null;
 
   return (
     <>
       <SiteHeader dark />
-      <Hero />
+      <Hero info={heroInfo} />
       <Marquee items={services.map((s) => s.name)} />
       <LaunchVideo />
 
@@ -31,8 +58,7 @@ export default async function Home() {
       <section className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-24 sm:px-6">
         <Reveal className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-end">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.25em] text-muted">Tu barbería en el bolsillo</p>
-            <h2 className="mt-4 text-5xl font-semibold leading-[0.95] tracking-tight sm:text-6xl">
+            <h2 className="text-5xl font-semibold leading-[0.95] tracking-tight sm:text-6xl">
               Reserva en <span className="font-display font-normal italic">tres toques.</span>
             </h2>
           </div>
@@ -64,10 +90,10 @@ export default async function Home() {
             </h2>
             <LinkButton href="/reservar" variant="secondary" className="bg-white text-black hover:bg-white/90">Ver calendario <ArrowUpRight className="size-4" /></LinkButton>
           </Reveal>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`mt-12 grid gap-4 sm:grid-cols-2 ${featured.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
             {featured.map((s, i) => (
               <Reveal key={s.id} delay={(i % 3) * 0.08}>
-                <Link href={`/reservar?s=${s.id}`} className="group relative block aspect-[4/5] overflow-hidden rounded-[2rem]">
+                <Link href={`/reservar?s=${s.id}`} className="group relative block aspect-[4/5] overflow-hidden rounded-box">
                   <Photo src={serviceImage(s)} alt={s.name} className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-105" shade="bottom" sizes="(max-width: 640px) 100vw, 33vw" />
                   <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6">
                     <div>
@@ -82,16 +108,69 @@ export default async function Home() {
               </Reveal>
             ))}
           </div>
+
+          {/* Carta de precios: todo el catálogo real, como la lista de una barbería */}
+          {menu.length > 0 && (
+            <Reveal className="mt-20 border-t border-white/10 pt-12">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <h3 className="text-3xl font-semibold tracking-tight sm:text-4xl">Carta <span className="font-display font-normal italic">de precios</span></h3>
+                {promos.length > 0 && <p className="text-sm text-white/60">Precio <span className="font-semibold text-white">con cuenta</span> = descuento ya aplicado al reservar</p>}
+              </div>
+              <div className="mt-10 grid gap-x-12 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+                {menu.map((g) => (
+                  <section key={g.id}>
+                    <h4 className="font-display text-2xl italic text-white/90">{g.name}</h4>
+                    <ul className="mt-4 flex flex-col">
+                      {g.items.map((sv) => {
+                        const member = memberPrice(sv);
+                        return (
+                          <li key={sv.id}>
+                            <Link href={`/reservar?s=${sv.id}`} className="group flex items-baseline gap-3 py-2.5 outline-none focus-visible:rounded-box focus-visible:ring-2 focus-visible:ring-white">
+                              <span className="min-w-0">
+                                <span className="block truncate font-medium transition-colors group-hover:text-white">{sv.name}</span>
+                                <span className="block text-xs text-white/50 tabular-nums">{sv.durationMin} min</span>
+                              </span>
+                              <span aria-hidden className="mb-1.5 min-w-6 flex-1 border-b border-dotted border-white/25" />
+                              <span className="shrink-0 text-right tabular-nums">
+                                {member !== null ? (
+                                  <>
+                                    <span className="block font-semibold">{formatPEN(member)}</span>
+                                    <span className="block text-xs text-white/50"><span className="line-through">{formatPEN(sv.priceCents)}</span> sin cuenta</span>
+                                  </>
+                                ) : <span className="font-semibold">{formatPEN(sv.priceCents)}</span>}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </Reveal>
+          )}
         </div>
       </section>
 
       {/* Beneficios */}
       <section className="mx-auto grid max-w-6xl gap-10 px-5 py-24 sm:px-6 lg:grid-cols-2 lg:items-center">
-        <Reveal className="relative aspect-square overflow-hidden rounded-[2.5rem]">
+        <Reveal className="relative aspect-square overflow-hidden rounded-box">
           <Photo src={photos.clipper} alt="Corte con máquina" className="absolute inset-0" sizes="(max-width: 1024px) 100vw, 50vw" />
           <div className="absolute bottom-5 left-5 right-5 rounded-box bg-white/90 p-5 text-neutral-950 backdrop-blur dark:bg-neutral-950/80 dark:text-white">
-            <p className="text-xs text-neutral-500 dark:text-white/60">Promo para clientes</p>
-            <p className="mt-1 text-2xl font-semibold">20% en tu próximo corte</p>
+            {topPromo ? (
+              <>
+                <p className="text-xs text-neutral-500 dark:text-white/60">Promo para clientes con cuenta{promoTarget ? ` · ${promoTarget}` : ""}</p>
+                <p className="mt-1 flex items-baseline gap-3 text-2xl font-semibold">
+                  <span className="font-display text-4xl font-normal italic">{topPromo.kind === "percent" ? `${topPromo.value}%` : formatPEN(topPromo.value)}</span>
+                  <span className="min-w-0 truncate text-lg">{topPromo.title}</span>
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-neutral-500 dark:text-white/60">Para clientes con cuenta</p>
+                <p className="mt-1 text-2xl font-semibold">Descuentos que se aplican solos</p>
+              </>
+            )}
           </div>
         </Reveal>
         <Reveal delay={0.1}>

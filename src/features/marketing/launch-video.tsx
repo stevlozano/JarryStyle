@@ -34,8 +34,7 @@ export function LaunchVideo() {
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-white/50">Míralo en 20 segundos</p>
-            <h2 className="mt-3 text-4xl font-semibold leading-none tracking-tight sm:text-6xl">
+            <h2 className="text-4xl font-semibold leading-none tracking-tight [text-wrap:balance] sm:text-6xl">
               Así se reserva en <span className="font-display font-normal italic">Jarry Style</span>
             </h2>
           </div>
@@ -49,7 +48,7 @@ export function LaunchVideo() {
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.9, ease }}
-          className="group relative overflow-hidden rounded-[2rem] bg-neutral-900 shadow-[0_40px_120px_-40px_rgb(255_255_255/0.15)] ring-1 ring-white/10"
+          className="group relative overflow-hidden rounded-box bg-neutral-900 shadow-[0_40px_120px_-40px_rgb(255_255_255/0.15)] ring-1 ring-white/10"
         >
           <video
             ref={ref}

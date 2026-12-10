@@ -1,24 +1,15 @@
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Clock, MapPin, MessageCircle, Navigation, Scissors, Smartphone } from "lucide-react";
 import { getSettings } from "@/features/booking/queries";
-import { minToLabel, nowMinutes, todayISO, weekday } from "@/lib/time";
+import { minToLabel } from "@/lib/time";
+import { WEEK_DAYS, openStatus } from "@/features/booking/open-status";
 import { cn } from "@/lib/cn";
 
-const DAYS = [
-  { d: 1, l: "Lunes" }, { d: 2, l: "Martes" }, { d: 3, l: "Miércoles" }, { d: 4, l: "Jueves" },
-  { d: 5, l: "Viernes" }, { d: 6, l: "Sábado" }, { d: 0, l: "Domingo" },
-];
 
 /** Pie de página público: llamada a reservar, horario con estado en vivo, cómo llegar, pagos y navegación. */
 export async function SiteFooter() {
   const s = await getSettings();
-  const work = new Set(s.workDays.split(",").map(Number));
-  const today = weekday(todayISO());
-  const now = nowMinutes();
-  const openNow = work.has(today) && now >= s.openMin && now < s.closeMin;
-  const closesSoon = openNow && s.closeMin - now <= 60;
-  const nextOpen = DAYS.map((x) => x.d).map((_, i) => (today + i + (openNow || now < s.openMin ? 0 : 1)) % 7).find((d) => work.has(d));
-  const nextLabel = nextOpen === today ? "hoy" : DAYS.find((x) => x.d === nextOpen)?.l.toLowerCase();
+  const { work, today, openNow, closesSoon, nextLabel } = openStatus(s);
   const wa = s.whatsapp?.replace(/\D/g, "");
   const maps = s.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}` : null;
   const year = new Date().getFullYear();
@@ -27,11 +18,10 @@ export async function SiteFooter() {
     <footer className="bg-black text-white">
       <div className="mx-auto max-w-6xl px-5 pt-20 sm:px-6">
         {/* Llamada a reservar */}
-        <div className="grain relative overflow-hidden rounded-[2rem] bg-white/[0.04] p-8 ring-1 ring-white/10 sm:p-12">
+        <div className="grain relative overflow-hidden rounded-box bg-white/[0.04] p-8 ring-1 ring-white/10 sm:p-12">
           <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
             <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-white/50">Tu próximo corte</p>
-              <h2 className="mt-3 max-w-xl text-4xl font-semibold leading-[0.95] tracking-tight sm:text-6xl">
+              <h2 className="max-w-xl text-4xl font-semibold leading-[0.95] tracking-tight [text-wrap:balance] sm:text-6xl">
                 ¿Listo para <span className="font-display font-normal italic">verte bien?</span>
               </h2>
               <p className="mt-4 max-w-md text-white/60">Elige tu servicio, mira las horas libres y reserva en menos de un minuto.</p>
@@ -68,7 +58,7 @@ export async function SiteFooter() {
           <div>
             <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/50"><Clock className="size-3.5" /> Horario</h3>
             <ul className="mt-5 flex flex-col gap-1 text-sm">
-              {DAYS.map(({ d, l }) => {
+              {WEEK_DAYS.map(({ d, l }) => {
                 const isToday = d === today;
                 const open = work.has(d);
                 return (
