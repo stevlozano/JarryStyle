@@ -95,7 +95,7 @@ export async function SiteFooter() {
 
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/50">Explora</h3>
-            <ul className="mt-5 flex flex-col gap-1 text-sm">
+            <ul className="mt-3 flex flex-col text-sm">
               {[
                 ["/reservar", "Reservar cita"],
                 ["/#servicios", "Cortes y servicios"],
@@ -104,7 +104,7 @@ export async function SiteFooter() {
                 ["/cliente/reservas", "Mis reservas"],
               ].map(([href, label]) => (
                 <li key={href}>
-                  <Link href={href} className="group inline-flex items-center gap-1.5 rounded-lg py-1.5 text-white/70 transition-colors hover:text-white">
+                  <Link href={href} className="group inline-flex min-h-11 items-center gap-1.5 rounded-lg text-white/70 transition-colors hover:text-white">
                     {label} <ArrowUpRight className="size-3.5 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
                   </Link>
                 </li>
@@ -121,7 +121,7 @@ export async function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-8 text-xs text-white/45 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {[["/privacidad", "Privacidad"], ["/terminos", "Términos"], ["/cookies", "Cookies"], ["/derechos", "Tus derechos (ARCO)"]].map(([href, l]) => (
-            <Link key={href} href={href} className="text-white/60 transition-colors hover:text-white">{l}</Link>
+            <Link key={href} href={href} className="inline-flex min-h-11 items-center text-white/60 underline-offset-4 transition-colors hover:text-white hover:underline">{l}</Link>
           ))}
           <Link href="/libro-de-reclamaciones" className="ml-auto inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-semibold text-black transition-transform hover:scale-[1.03]">
             <BookOpen className="size-4" /> Libro de Reclamaciones
