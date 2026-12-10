@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Bell, CalendarCheck, Clock, Fingerprint, Tag } from "lucide-react";
+import { ArrowUpRight, Bell, Fingerprint, Tag } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { LaunchVideo } from "@/features/marketing/launch-video";
@@ -55,27 +55,23 @@ export default async function Home() {
 
       {/* La app: texto arriba (dos columnas en pantallas grandes) y las 3 pantallas debajo con todo el ancho */}
       <section className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-24 sm:px-6">
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-end">
-          <div>
-            <h2 className="text-5xl font-semibold leading-[0.95] tracking-tight sm:text-6xl">
-              Reserva en <span className="font-display font-normal italic">tres toques.</span>
-            </h2>
-          </div>
-          <ol className="grid gap-6 sm:grid-cols-3 lg:gap-5">
+        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+          <h2 className="text-6xl font-semibold leading-[0.9] tracking-tight [text-wrap:balance] sm:text-7xl lg:text-8xl">
+            Reserva en <span className="font-display font-normal italic">tres toques.</span>
+          </h2>
+          {/* Lo que hace distinta la reserva: listado editorial con la misma voz cursiva de la carta de precios */}
+          <ul className="border-t border-foreground/15">
             {[
-              { icon: CalendarCheck, t: "Calendario universal", d: "Ves qué horas están tomadas, nunca quién reservó." },
-              { icon: Clock, t: "Tiempo real de cada corte", d: "Si queda espacio en esa hora, puedes reservar." },
-              { icon: Bell, t: "Recordatorios automáticos", d: "Te avisamos un día antes y dos horas antes." },
-            ].map(({ icon: Icon, t, d }) => (
-              <li key={t} className="flex gap-4 sm:flex-col sm:gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-background"><Icon className="size-5" /></span>
-                <div>
-                  <p className="font-semibold">{t}</p>
-                  <p className="text-sm text-muted">{d}</p>
-                </div>
+              { t: "Calendario universal", d: "Ves qué horas están tomadas, nunca quién reservó." },
+              { t: "Tiempo real de cada corte", d: "Si queda espacio en esa hora, puedes reservar." },
+              { t: "Recordatorios automáticos", d: "Te avisamos un día antes y dos horas antes." },
+            ].map(({ t, d }) => (
+              <li key={t} className="grid gap-2 border-b border-foreground/15 py-7 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:items-baseline sm:gap-8">
+                <p className="font-display text-3xl italic leading-tight sm:text-4xl">{t}</p>
+                <p className="max-w-xs text-muted">{d}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
         <PhonePreview />
       </section>
