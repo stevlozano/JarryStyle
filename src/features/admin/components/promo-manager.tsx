@@ -30,7 +30,9 @@ const valueLabel = (p: Promo) => (p.kind === "percent" ? `${p.value}%` : formatP
 export function PromoManager({ promos, folders, services, today }: { promos: Promo[]; folders: Option[]; services: Option[]; today: string }) {
   const [pending, start] = useTransition();
   const [f, setF] = useState<{ open: boolean } & typeof empty>({ open: false, ...empty });
+  // El ticket abierto; al cerrar se conserva `detail` para que se vea mientras vuelve a su cupón
   const [detail, setDetail] = useState<Promo | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   // Grupos abiertos (acordeón): por defecto «Activas ahora»; se recuerda en este equipo
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set(["live"]));
   useEffect(() => {
@@ -85,7 +87,7 @@ export function PromoManager({ promos, folders, services, today }: { promos: Pro
                 <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
                   <div className="min-h-0 overflow-hidden">
                     <ul className="grid gap-2.5 pl-3 pt-2.5 sm:pl-5" inert={!isOpen}>
-                      {list.map((p) => <CouponRow key={p.id} p={p} status={statusOf(p, today)} target={targetLabel(p)} onOpen={() => setDetail(p)} />)}
+                      {list.map((p) => <CouponRow key={p.id} p={p} status={statusOf(p, today)} target={targetLabel(p)} onOpen={() => { setDetail(p); setDetailOpen(true); }} />)}
                     </ul>
                   </div>
                 </div>
@@ -95,11 +97,11 @@ export function PromoManager({ promos, folders, services, today }: { promos: Pro
         </div>
       )}
 
-      {detail && <CouponSheet p={detail} status={statusOf(detail, today)} today={today} target={targetLabel(detail)} pending={pending}
-        onClose={() => setDetail(null)}
+      {detail && <CouponSheet open={detailOpen} p={detail} status={statusOf(detail, today)} today={today} target={targetLabel(detail)} pending={pending}
+        onClose={() => setDetailOpen(false)}
         onToggle={() => { const p = detail; start(async () => { if (notify(await togglePromotion(p.id, !p.active))) setDetail({ ...p, active: !p.active }); }); }}
-        onEdit={() => { const p = detail; setDetail(null); edit(p); }}
-        onDelete={() => { const p = detail; if (confirm(`¿Eliminar «${p.title}»?`)) start(async () => { if (notify(await deletePromotion(p.id))) setDetail(null); }); }} />}
+        onEdit={() => { const p = detail; setDetailOpen(false); edit(p); }}
+        onDelete={() => { const p = detail; if (confirm(`¿Eliminar «${p.title}»?`)) start(async () => { if (notify(await deletePromotion(p.id))) setDetailOpen(false); }); }} />}
 
       <FormModal
         open={f.open}
@@ -177,8 +179,8 @@ function CouponRow({ p, status, target, onOpen }: { p: Promo; status: Status; ta
 }
 
 /** Detalle con forma de ticket: descuento grande, muescas laterales, línea perforada y vigencia. */
-function CouponSheet({ p, status, today, target, pending, onClose, onToggle, onEdit, onDelete }: {
-  p: Promo; status: Status; today: string; target?: string; pending: boolean;
+function CouponSheet({ open, p, status, today, target, pending, onClose, onToggle, onEdit, onDelete }: {
+  open: boolean; p: Promo; status: Status; today: string; target?: string; pending: boolean;
   onClose: () => void; onToggle: () => void; onEdit: () => void; onDelete: () => void;
 }) {
   const st = STATUS[status];
@@ -186,7 +188,7 @@ function CouponSheet({ p, status, today, target, pending, onClose, onToggle, onE
   const left = p.endsOn ? daysBetween(today, p.endsOn) : null;
   const pct = total && p.startsOn ? Math.min(100, Math.max(0, (daysBetween(p.startsOn, today) / total) * 100)) : null;
   return (
-    <Modal.Backdrop isOpen onOpenChange={(v) => !v && onClose()}>
+    <Modal.Backdrop isOpen={open} onOpenChange={(v) => !v && onClose()}>
       <Modal.Container placement="center" className="p-4">
         <Modal.Dialog className="w-[calc(100vw-2rem)] max-w-md rounded-[36px] p-0 shadow-2xl">
           <Modal.CloseTrigger className="z-10 bg-white/15 text-white hover:bg-white/25" />

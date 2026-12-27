@@ -470,7 +470,9 @@ function Measures({ measures }: { measures: Record<string, number> }) {
 /* ───────────── Historial ───────────── */
 
 function HistoryList({ history, retentionDays, shopName }: { history: FaceAnalysisRow[]; retentionDays: number; shopName: string }) {
-  const [open, setOpen] = useState<FaceAnalysisRow | null>(null);
+  // `visit` cambia en cada apertura: el detalle empieza limpio y pide un enlace nuevo de la foto.
+  // Al cerrar se conserva la fila para que se vea mientras el modal vuelve a su tarjeta.
+  const [detail, setDetail] = useState<{ row: FaceAnalysisRow | null; open: boolean; visit: number }>({ row: null, open: false, visit: 0 });
   const [days, setDays] = useState(retentionDays);
   const [pending, start] = useTransition();
 
@@ -498,7 +500,7 @@ function HistoryList({ history, retentionDays, shopName }: { history: FaceAnalys
             const shape = a.confirmedShape as Shape;
             return (
               <li key={a.id}>
-                <button type="button" onClick={() => setOpen(a)} className="sb-card flex min-h-16 w-full items-center gap-3 rounded-full py-2.5 pl-2.5 pr-5 text-left active:scale-[0.99]">
+                <button type="button" onClick={() => setDetail((d) => ({ row: a, open: true, visit: d.visit + 1 }))} className="sb-card flex min-h-16 w-full items-center gap-3 rounded-full py-2.5 pl-2.5 pr-5 text-left active:scale-[0.99]">
                   <span className="grid size-12 shrink-0 place-items-center rounded-full bg-sb-primary font-display text-xl text-sb-on-primary">{SHAPE_INFO[shape]?.label[0]}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{a.clientName}</span>
@@ -511,12 +513,12 @@ function HistoryList({ history, retentionDays, shopName }: { history: FaceAnalys
           })}
         </ul>
       )}
-      {open && <HistoryDetail row={open} shopName={shopName} onClose={() => setOpen(null)} />}
+      {detail.row && <HistoryDetail key={detail.visit} open={detail.open} row={detail.row} shopName={shopName} onClose={() => setDetail((d) => ({ ...d, open: false }))} />}
     </div>
   );
 }
 
-function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopName: string; onClose: () => void }) {
+function HistoryDetail({ open, row, shopName, onClose }: { open: boolean; row: FaceAnalysisRow; shopName: string; onClose: () => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, start] = useTransition();
   const [photo, setPhoto] = useState<string | null>(null);
@@ -551,7 +553,7 @@ function HistoryDetail({ row, shopName, onClose }: { row: FaceAnalysisRow; shopN
 
   return (
     <DetailSheet
-      open onOpenChange={(v) => !v && onClose()}
+      open={open} onOpenChange={(v) => !v && onClose()}
       title={row.clientName}
       subtitle={`${new Date(row.createdAt).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" })} · vence en ${daysLeft(row.expiresAt)} días`}
       footer={

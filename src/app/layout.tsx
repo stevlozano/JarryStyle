@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Instrument_Serif } from "next/font/google";
 import { Toaster } from "@/components/ui/toaster";
+import { ModalMotion } from "@/components/motion/modal-motion";
 import { Tracker } from "@/components/telemetry/tracker";
 import { AppLaunchMarker } from "@/features/push/install-app";
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-background font-sans text-foreground">
         {children}
         <Toaster />
+        <ModalMotion />
         <Tracker />
         <AppLaunchMarker />
       </body>

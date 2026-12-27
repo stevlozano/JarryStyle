@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { Button, Input, Label, Modal, TextField, TextArea } from "@heroui/react";
+import { Freeze } from "@/components/ui/freeze";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Grid3x3, Lock, ShieldCheck } from "lucide-react";
 import { createBooking, getFreeSlots } from "../actions";
 import type { PublicBusy, PublicDay } from "../queries";
@@ -444,6 +445,7 @@ export function DayTimeline({ busy, openMin, closeMin, date, onFindFree }: {
               <Modal.Icon className="bg-sb-primary text-sb-on-primary"><Lock className="size-5" /></Modal.Icon>
               <Modal.Heading>Horario reservado</Modal.Heading>
             </Modal.Header>
+            <Freeze when={!open}>
             {open && (
               <Modal.Body>
                 <dl className=" rounded-box bg-sb-low px-4">
@@ -457,6 +459,7 @@ export function DayTimeline({ busy, openMin, closeMin, date, onFindFree }: {
                 </p>
               </Modal.Body>
             )}
+            </Freeze>
             <Modal.Footer>
               <Button variant="secondary" slot="close">Entendido</Button>
               {onFindFree && <Button onPress={() => { setOpen(null); onFindFree(); }}>Ver horas libres</Button>}

@@ -400,3 +400,17 @@ input[type="time"], input[type="date"], input[type="datetime-local"], input[type
 }
 input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .grid > *, .text-field, .input, .select, .select__trigger { min-width: 0; }
+
+/* ═════════ Modales que nacen del botón (el movimiento lo hace components/motion/modal-motion.tsx) ═════════
+   El fondo solo aclara/oscurece su color: si bajara su opacidad se llevaría también al modal.
+   El contenedor queda quieto, pero con una animación que dura lo mismo para que HeroUI espere antes de desmontar. */
+:root { --modal-open-dur: 520ms; --modal-close-dur: 380ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .modal__backdrop[data-entering="true"] { animation: modal-scrim-in 320ms ease-out; }
+  .modal__backdrop[data-exiting="true"] { animation: modal-scrim-out var(--modal-close-dur) ease-in-out; }
+  .modal__container[data-entering="true"][data-placement] { animation: modal-hold var(--modal-open-dur) linear; }
+  .modal__container[data-exiting="true"][data-placement] { animation: modal-hold var(--modal-close-dur) linear; }
+}
+@keyframes modal-scrim-in { from { background-color: transparent; } }
+@keyframes modal-scrim-out { to { background-color: transparent; } }
+@keyframes modal-hold { from { outline-offset: 0; } to { outline-offset: 0; } }

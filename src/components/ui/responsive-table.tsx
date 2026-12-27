@@ -20,7 +20,7 @@ export type TableRowData = {
 
 /**
  * Tabla que se adapta: en PC es tabla; en el celular son tarjetas táctiles y al tocar una se abre
- * el detalle completo en un modal (hoja desde abajo). Nada se sale de la pantalla ni hay scroll lateral.
+ * el detalle completo en un modal que nace de la tarjeta. Nada se sale de la pantalla ni hay scroll lateral.
  */
 export function ResponsiveTable({ columns, rows, empty = "Sin datos.", breakpoint = "md", minWidth }: {
   columns: Column[];

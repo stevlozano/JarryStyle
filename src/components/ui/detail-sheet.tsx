@@ -1,6 +1,7 @@
 "use client";
 
 import { Modal } from "@heroui/react";
+import { Freeze } from "./freeze";
 
 /**
  * Detalle en modal flotante: una tarjeta centrada con margen alrededor y esquinas redondeadas
@@ -21,12 +22,14 @@ export function DetailSheet({ open, onOpenChange, title, subtitle, children, foo
           <Modal.CloseTrigger />
           <Modal.Header className="pr-10">
             <Modal.Heading className="min-w-0">
-              <span className="block truncate">{title}</span>
-              {subtitle && <span className="mt-0.5 block truncate text-xs font-normal text-sb-variant">{subtitle}</span>}
+              <Freeze when={!open}>
+                <span className="block truncate">{title}</span>
+                {subtitle && <span className="mt-0.5 block truncate text-xs font-normal text-sb-variant">{subtitle}</span>}
+              </Freeze>
             </Modal.Heading>
           </Modal.Header>
-          <Modal.Body className="max-h-[60dvh] overflow-y-auto overscroll-contain">{children}</Modal.Body>
-          {footer && <Modal.Footer className="flex-wrap gap-2">{footer}</Modal.Footer>}
+          <Modal.Body className="max-h-[60dvh] overflow-y-auto overscroll-contain"><Freeze when={!open}>{children}</Freeze></Modal.Body>
+          <Freeze when={!open}>{footer && <Modal.Footer className="flex-wrap gap-2">{footer}</Modal.Footer>}</Freeze>
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>

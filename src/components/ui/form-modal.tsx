@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Modal } from "@heroui/react";
+import { Freeze } from "./freeze";
 
 /** Modal controlado con formulario y botones Guardar/Cancelar. */
 export function FormModal({ open, onOpenChange, title, children, onSubmit, pending, submitLabel = "Guardar" }: {
@@ -18,7 +19,7 @@ export function FormModal({ open, onOpenChange, title, children, onSubmit, pendi
         <Modal.Dialog className="w-[calc(100vw-2rem)] max-w-lg rounded-[36px] shadow-2xl">
           <Modal.CloseTrigger />
           <Modal.Header>
-            <Modal.Heading>{title}</Modal.Heading>
+            <Modal.Heading><Freeze when={!open}>{title}</Freeze></Modal.Heading>
           </Modal.Header>
           <form
             onSubmit={(e) => {
@@ -26,7 +27,7 @@ export function FormModal({ open, onOpenChange, title, children, onSubmit, pendi
               onSubmit();
             }}
           >
-            <Modal.Body className="flex max-h-[65dvh] flex-col gap-4 overflow-y-auto overscroll-contain">{children}</Modal.Body>
+            <Modal.Body className="flex max-h-[65dvh] flex-col gap-4 overflow-y-auto overscroll-contain"><Freeze when={!open}>{children}</Freeze></Modal.Body>
             <Modal.Footer>
               <Button variant="secondary" slot="close">Cancelar</Button>
               <Button type="submit" isPending={pending}>{submitLabel}</Button>
