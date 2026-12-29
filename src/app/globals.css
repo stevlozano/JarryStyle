@@ -416,6 +416,11 @@ input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-dat
 @keyframes modal-scrim-out { to { background-color: transparent; } }
 @keyframes modal-hold { from { outline-offset: 0; } to { outline-offset: 0; } }
 
+/* La gota (motion/liquid.ts). La sombra va en la capa de afuera para seguir el contorno; en el celular se omite: es lo que más pesa */
+.modal-liquid { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.modal-liquid > div { position: absolute; inset: 0; }
+@media (pointer: fine) { .modal-liquid { filter: drop-shadow(0 10px 22px rgb(16 16 24 / .2)); } }
+
 /* ── Novedades: tarjeta y portada que se inclina al abrir la historia ── */
 .news-tilted [data-tilt] { transform: perspective(1400px) rotateX(34deg) rotateY(-6deg) rotateZ(16deg) scale(1.12); }
 .news-dim { animation: news-dim .3s ease-out; }
