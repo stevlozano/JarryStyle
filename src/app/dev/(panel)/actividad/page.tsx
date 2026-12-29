@@ -21,7 +21,7 @@ export default async function DevActivity() {
             { key: "user", label: "Usuario", className: "text-xs" },
           ]}
           rows={rows.map((r) => {
-            const label = `${EVENT_LABEL[r.type]}${r.type === "video" && r.meta ? ` · ${JSON.parse(r.meta).action}` : ""}`;
+            const label = `${EVENT_LABEL[r.type]}${r.type === "video" && r.meta ? ` · ${JSON.parse(r.meta).action}` : r.type === "action" && r.meta ? ` · ${JSON.parse(r.meta).usuarios}` : ""}`;
             const chip = (
               <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold",
                 r.type === "login_fail" ? "bg-red-500/10 text-red-600 dark:text-red-400" : r.type === "login_ok" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-sb-container")}>

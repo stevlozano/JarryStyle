@@ -260,7 +260,7 @@ export const events = pgTable(
   "events",
   {
     id: id(),
-    type: text("type", { enum: ["pageview", "heartbeat", "login_ok", "login_fail", "video"] }).notNull(),
+    type: text("type", { enum: ["pageview", "heartbeat", "login_ok", "login_fail", "video", "action"] }).notNull(),
     path: text("path"),
     portal: text("portal"),
     userId: text("user_id"),

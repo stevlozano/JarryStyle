@@ -14,7 +14,7 @@ const MAX_AGE: Record<Portal, number> = { client: 30 * 86400, admin: 12 * 3600, 
 export const roleOf = (portal: Portal): Role => portal;
 const PENDING_COOKIE = "js_2fa";
 
-export type SessionPayload = { sub: string; role: Role };
+export type SessionPayload = { sub: string; role: Role; /** Cuándo ingresó (segundos) */ iat?: number };
 
 function key() {
   const secret = process.env.SESSION_SECRET;
@@ -48,13 +48,13 @@ const base = (portal: Portal) => ({
 });
 
 /** El portal sale del rol: un admin solo recibe la cookie de admin y un cliente la de cliente. */
-export async function createSession(p: SessionPayload) {
+export async function createSession(p: SessionPayload, fresh = true) {
   const portal: Portal = p.role;
   const jar = await cookies();
   jar.set(COOKIE[portal], await sign({ ...p, portal }, MAX_AGE[portal]), { ...base(portal), maxAge: MAX_AGE[portal] });
   jar.delete(PENDING_COOKIE);
   // Marca de «acaba de ingresar»: el panel la usa una vez para ofrecer las notificaciones
-  jar.set("js_fresh", "1", { path: "/", maxAge: 120, sameSite: "lax" });
+  if (fresh) jar.set("js_fresh", "1", { path: "/", maxAge: 120, sameSite: "lax" });
 }
 
 export async function readSession(portal: Portal): Promise<SessionPayload | null> {

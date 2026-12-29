@@ -15,6 +15,7 @@ export const EVENT_LABEL: Record<string, string> = {
   login_ok: "Ingresó",
   login_fail: "Intento fallido",
   video: "Video",
+  action: "Cambio",
 };
 
 export const PORTAL_LABEL: Record<string, string> = { public: "Público", client: "Cliente", admin: "Admin", dev: "Dev" };

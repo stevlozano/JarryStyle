@@ -16,7 +16,7 @@ const sections: NavSection[] = [
       { href: "/dev", label: "Resumen general", icon: "chart", mobile: true },
       { href: "/dev/en-vivo", label: "En vivo", icon: "bell", mobile: true },
       { href: "/dev/actividad", label: "Actividad", icon: "calendar", mobile: true },
-      { href: "/dev/usuarios", label: "Usuarios", icon: "users" },
+      { href: "/dev/usuarios", label: "Mis usuarios", icon: "users" },
     ],
   },
   {

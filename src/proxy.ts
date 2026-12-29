@@ -26,12 +26,15 @@ function go(path: string, req: NextRequest) {
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // El panel rechazó la sesión (contraseña cambiada, plan suspendido…): la cookie aún parece válida,
+  // así que aquí se deja ver el ingreso en vez de volver a mandarlo al panel sin fin
+  const rejected = req.nextUrl.searchParams.has("salir");
 
   if (pathname.startsWith("/adminbarber")) {
     const s = await portalOf(req.cookies.get("js_admin")?.value);
     const isAdmin = s?.portal === "admin" && s.role === "admin";
     if (pathname === "/adminbarber/ingresar") {
-      return isAdmin ? go("/adminbarber", req) : NextResponse.next();
+      return isAdmin && !rejected ? go("/adminbarber", req) : NextResponse.next();
     }
     if (!isAdmin) return go("/adminbarber/ingresar", req);
     const res = NextResponse.next();
@@ -42,7 +45,7 @@ export async function proxy(req: NextRequest) {
   if (pathname.startsWith("/dev")) {
     const s = await portalOf(req.cookies.get("js_dev")?.value);
     const isDev = s?.portal === "dev" && s.role === "dev";
-    if (pathname === "/dev/ingresar") return isDev ? go("/dev", req) : NextResponse.next();
+    if (pathname === "/dev/ingresar") return isDev && !rejected ? go("/dev", req) : NextResponse.next();
     if (!isDev) return go("/dev/ingresar", req);
     const res = NextResponse.next();
     res.headers.set("X-Robots-Tag", "noindex, nofollow");

@@ -160,6 +160,8 @@ export async function changePassword(_: unknown, form: FormData): Promise<Action
   const u = await db.query.users.findFirst({ where: eq(schema.users.id, me.id) });
   if (!u || !(await verifyPassword(parsed.data.current, u.passwordHash))) return { ok: false, error: "La contraseña actual no es correcta" };
   await db.update(schema.users).set({ passwordHash: await hashPassword(parsed.data.next), passwordChangedAt: new Date() }).where(eq(schema.users.id, me.id));
+  // Las demás sesiones se cierran; esta se renueva para no sacar a quien la cambió
+  await createSession({ sub: u.id, role: u.role }, false);
   return { ok: true, message: "Contraseña actualizada" };
 }
 

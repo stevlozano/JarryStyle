@@ -23,6 +23,7 @@ export const getSessionUser = cache(async (portal: Portal): Promise<CurrentUser 
     .select({
       id: schema.users.id, name: schema.users.name, phone: schema.users.phone, email: schema.users.email,
       role: schema.users.role, totpEnabled: schema.users.totpEnabled, planStatus: schema.adminPlans.status,
+      changedAt: schema.users.passwordChangedAt,
     })
     .from(schema.users)
     .leftJoin(schema.adminPlans, eq(schema.adminPlans.userId, schema.users.id))
@@ -30,6 +31,8 @@ export const getSessionUser = cache(async (portal: Portal): Promise<CurrentUser 
     .limit(1);
   // El rol en la base manda: si cambió, la sesión deja de valer
   if (!row || row.role !== roleOf(portal)) return null;
+  // Si la contraseña cambió después de ingresar, esa sesión ya no vale
+  if (row.changedAt && (s.iat ?? 0) < Math.floor(row.changedAt.getTime() / 1000)) return null;
   // Admin con el plan suspendido por el dev: pierde el acceso al panel
   if (row.role === "admin" && row.planStatus === "suspended") return null;
   return { id: row.id, name: row.name, phone: row.phone, email: row.email, role: row.role, totpEnabled: row.totpEnabled };
@@ -48,12 +51,12 @@ export async function requireUser() {
 
 export async function requireAdmin() {
   const u = await getCurrentAdmin();
-  if (!u) redirect("/adminbarber/ingresar");
+  if (!u) redirect("/adminbarber/ingresar?salir=1");
   return u;
 }
 
 export async function requireDev() {
   const u = await getCurrentDev();
-  if (!u) redirect("/dev/ingresar");
+  if (!u) redirect("/dev/ingresar?salir=1");
   return u;
 }
