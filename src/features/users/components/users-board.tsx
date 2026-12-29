@@ -14,9 +14,9 @@ import { waLink } from "@/features/plans/status";
 import { generatePassword } from "@/lib/password-policy";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/cn";
-import { getUserDetail, setUserPassword, updateUser, type UserDetail } from "../user-actions";
+import { getUserDetail, setUserPassword, updateUser, type StaffPortal, type UserDetail } from "../actions";
 
-export type UserRow = { id: string; name: string; email: string; phone: string; role: "client" | "admin" | "dev"; totp: boolean; bookings: number; created: string; seen: string | null };
+export type UserRow = { id: string; name: string; email: string; phone: string; role: "client" | "admin" | "dev"; bookings: number; created: string; seen: string | null; /** Última visita a la barbería */ visit?: string | null };
 
 const ROLE = { client: "Cliente", admin: "Barbero", dev: "Dev" } as const;
 const TABS = [["all", "Todos"], ["client", "Clientes"], ["admin", "Barberos"], ["dev", "Dev"]] as const;
@@ -32,7 +32,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 const Lines = ({ items, empty }: { items: string[]; empty: string }) => (items.length ? <span className="flex flex-col gap-0.5">{items.map((t, i) => <span key={i}>{t}</span>)}</span> : <span className="text-sb-variant">{empty}</span>);
 
-function Detail({ user, data, failed, onRetry }: { user: UserRow; data: UserDetail | null; failed: boolean; onRetry: () => void }) {
+function Detail({ user, portal, data, failed, onRetry }: { portal: StaffPortal; user: UserRow; data: UserDetail | null; failed: boolean; onRetry: () => void }) {
   const b = data?.bookings;
   return (
     <>
@@ -40,7 +40,7 @@ function Detail({ user, data, failed, onRetry }: { user: UserRow; data: UserDeta
         { label: "Celular", value: <a href={`tel:+51${user.phone}`} className="underline underline-offset-2">{user.phone}</a> },
         { label: "Correo", value: <span className="select-all break-all">{user.email}</span> },
         { label: "Cuenta creada", value: user.created },
-        { label: "Última actividad", value: user.seen ?? "Nunca" },
+        user.visit !== undefined ? { label: "Última visita", value: user.visit ?? "Aún no viene" } : { label: "Última actividad", value: user.seen ?? "Nunca" },
       ]} />
       {failed ? (
         <div className="mt-5 flex items-center justify-between gap-3 rounded-box bg-sb-low p-4 text-sm"><span>No se pudo cargar el resto.</span><Button size="sm" variant="secondary" onPress={onRetry}>Reintentar</Button></div>
@@ -53,8 +53,10 @@ function Detail({ user, data, failed, onRetry }: { user: UserRow; data: UserDeta
               { label: "Contraseña", value: <><span className="block tracking-widest" aria-hidden>••••••••••</span><span className="text-xs text-sb-variant">Cifrada: nadie puede leerla. {data.passwordChanged ? `Cambiada el ${data.passwordChanged}` : "Aún es la primera"}</span></> },
               { label: "2 pasos", value: data.totp ? "Activado" : "No" },
               { label: "Huella", value: <Lines items={data.passkeys.map((k) => `${k.name} · ${k.at}`)} empty="Sin huella" /> },
-              { label: "Notificaciones", value: <Lines items={data.devices.map((d) => `${d.name} · ${d.at}`)} empty="Sin equipos" /> },
-              { label: "Ingresos", value: <Lines items={data.logins} empty="Sin registros" /> },
+              ...(portal === "dev" ? [
+                { label: "Notificaciones", value: <Lines items={data.devices.map((d) => `${d.name} · ${d.at}`)} empty="Sin equipos" /> },
+                { label: "Ingresos", value: <Lines items={data.logins} empty="Sin registros" /> },
+              ] : []),
             ]} />
           </Section>
           {data.plan && (
@@ -83,8 +85,8 @@ function Detail({ user, data, failed, onRetry }: { user: UserRow; data: UserDeta
   );
 }
 
-/** Usuarios de la plataforma: buscar, ver todo de una cuenta, corregir sus datos y ponerle otra contraseña. */
-export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string }) {
+/** Cuentas (todas para el desarrollador, clientes para el barbero): buscar, ver todo, corregir sus datos y ponerles otra contraseña. */
+export function UsersBoard({ portal, users, appUrl }: { portal: StaffPortal; users: UserRow[]; appUrl: string }) {
   const [q, setQ] = useState(""), [tab, setTab] = useState<(typeof TABS)[number][0]>("all");
   const [openId, setOpenId] = useState<string | null>(null), [data, setData] = useState<{ id: string; detail: UserDetail | null } | null>(null), [turn, setTurn] = useState(0);
   const [edit, setEdit] = useState({ open: false, name: "", phone: "", email: "" });
@@ -97,9 +99,9 @@ export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string
   useEffect(() => {
     if (!openId) return;
     let alive = true;
-    getUserDetail(openId).then((r) => alive && setData({ id: openId, detail: r.ok ? r.data ?? null : null }), () => alive && setData({ id: openId, detail: null }));
+    getUserDetail(portal, openId).then((r) => alive && setData({ id: openId, detail: r.ok ? r.data ?? null : null }), () => alive && setData({ id: openId, detail: null }));
     return () => { alive = false; };
-  }, [openId, turn]);
+  }, [portal, openId, turn]);
   const loaded = data?.id === openId ? data : null;
 
   const shown = useMemo(() => {
@@ -108,11 +110,11 @@ export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string
   }, [users, q, tab]);
 
   const saveEdit = () => start(async () => {
-    const r = await updateUser(openId!, { name: edit.name, phone: edit.phone, email: edit.email }).catch(() => NO_NET);
+    const r = await updateUser(portal, openId!, { name: edit.name, phone: edit.phone, email: edit.email }).catch(() => NO_NET);
     if (notify(r)) setEdit((x) => ({ ...x, open: false }));
   });
   const savePass = () => start(async () => {
-    const r = await setUserPassword(user!.id, pass.value, pass.drop).catch(() => NO_NET);
+    const r = await setUserPassword(portal, user!.id, pass.value, pass.drop).catch(() => NO_NET);
     if (!notify(r)) return;
     setMade({ name: user!.name, phone: user!.phone, email: user!.email, url: `${appUrl}${user!.role === "admin" ? "/adminbarber" : "/ingresar"}`, password: pass.value });
     setPass((x) => ({ ...x, open: false, value: "" }));
@@ -122,7 +124,7 @@ export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ScrollRow className="max-w-full">
+        {portal === "dev" && <ScrollRow className="max-w-full">
           <div className="flex gap-1 rounded-full bg-sb-container p-1" role="group" aria-label="Filtrar por rol">
             {TABS.map(([id, label]) => (
               <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={cn("h-10 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors", tab === id ? "bg-sb-primary text-sb-on-primary" : "text-sb-variant hover:text-sb-on")}>
@@ -130,15 +132,15 @@ export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string
               </button>
             ))}
           </div>
-        </ScrollRow>
+        </ScrollRow>}
         <label className="sbf-search w-full lg:w-80">
           <Search className="size-4 text-sb-variant" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nombre, correo o celular" aria-label="Buscar usuario" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nombre, correo o celular" aria-label={portal === "dev" ? "Buscar usuario" : "Buscar cliente"} />
           {q && <button type="button" onClick={() => setQ("")} aria-label="Limpiar"><X className="size-4 text-sb-variant" /></button>}
         </label>
       </div>
 
-      {shown.length === 0 && <p className="sb-card mt-4 p-8 text-center text-sm text-sb-variant">Nadie coincide con esa búsqueda.</p>}
+      {shown.length === 0 && <p className="sb-card mt-4 p-8 text-center text-sm text-sb-variant">{users.length ? "Nadie coincide con esa búsqueda." : "Aún no hay clientes registrados."}</p>}
       <ul className="mt-4 flex flex-col gap-2.5">
         {shown.map((u) => (
           <li key={u.id}>
@@ -147,16 +149,16 @@ export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string
               <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-sb-container text-sm font-semibold">{u.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{u.name}</span><span className="block truncate text-xs text-sb-variant">{u.email}</span></span>
               <span className="hidden w-24 shrink-0 text-xs tabular-nums text-sb-variant md:block">{u.phone}</span>
-              <span className="hidden w-24 shrink-0 text-xs text-sb-variant lg:block">{u.role === "client" ? `${u.bookings} ${u.bookings === 1 ? "reserva" : "reservas"}` : ""}</span>
-              <span className="hidden w-28 shrink-0 text-xs text-sb-variant lg:block">{u.seen ?? "Nunca entró"}</span>
-              <span className="shrink-0 text-right md:w-20"><RoleTag role={u.role} /></span>
+              <span className="hidden w-24 shrink-0 text-xs text-sb-variant lg:block">{u.role !== "client" ? "" : u.visit !== undefined ? `${u.bookings} ${u.bookings === 1 ? "visita" : "visitas"}` : `${u.bookings} ${u.bookings === 1 ? "reserva" : "reservas"}`}</span>
+              <span className="hidden w-28 shrink-0 text-xs text-sb-variant lg:block">{u.visit !== undefined ? u.visit ?? "Aún no viene" : u.seen ?? "Nunca entró"}</span>
+              {portal === "dev" && <span className="shrink-0 text-right md:w-20"><RoleTag role={u.role} /></span>}
               <ChevronRight className="size-4 shrink-0 text-sb-variant" />
             </button>
           </li>
         ))}
       </ul>
 
-      <DetailSheet open={!!user} onOpenChange={(v) => !v && setOpenId(null)} title={user?.name} subtitle={user && ROLE[user.role]}
+      <DetailSheet open={!!user} onOpenChange={(v) => !v && setOpenId(null)} title={user?.name} subtitle={user && (portal === "dev" ? ROLE[user.role] : `Cliente desde ${user.created}`)}
         footer={user && (user.role === "dev" ? <Link href="/dev/cuenta" className="rounded-full bg-sb-low px-4 py-2 text-sm font-medium">Tu cuenta se cambia en Mi cuenta</Link> : (
           <>
             <Button size="sm" onPress={() => setPass((x) => ({ open: true, value: generatePassword(), drop: false, n: x.n + 1 }))}><KeyRound className="size-4" /> Cambiar contraseña</Button>
@@ -164,10 +166,10 @@ export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string
             <a href={waLink(user.phone, `Hola ${user.name.split(" ")[0]}, te escribimos de Jarry Style.`)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-full bg-sb-low px-4 text-sm font-medium"><MessageCircle className="size-4" /> WhatsApp</a>
           </>
         ))}>
-        {user && <Detail user={user} data={loaded?.detail ?? null} failed={!!loaded && !loaded.detail} onRetry={() => { setData(null); setTurn((n) => n + 1); }} />}
+        {user && <Detail portal={portal} user={user} data={loaded?.detail ?? null} failed={!!loaded && !loaded.detail} onRetry={() => { setData(null); setTurn((n) => n + 1); }} />}
       </DetailSheet>
 
-      <FormModal open={edit.open} onOpenChange={(open) => setEdit((x) => ({ ...x, open }))} title="Editar usuario" pending={pending} onSubmit={saveEdit}>
+      <FormModal open={edit.open} onOpenChange={(open) => setEdit((x) => ({ ...x, open }))} title={portal === "dev" ? "Editar usuario" : "Editar cliente"} pending={pending} onSubmit={saveEdit}>
         <TextField value={edit.name} onChange={(name) => setEdit((x) => ({ ...x, name }))} isRequired><Label>Nombre</Label><Input /></TextField>
         <TextField value={edit.phone} onChange={(v) => setEdit((x) => ({ ...x, phone: v.replace(/\D/g, "").slice(0, 9) }))} isRequired><Label>Celular</Label><Input inputMode="numeric" /></TextField>
         <TextField value={edit.email} onChange={(email) => setEdit((x) => ({ ...x, email }))} type="email" isRequired><Label>Correo de acceso</Label><Input /></TextField>
@@ -176,8 +178,8 @@ export function UsersBoard({ users, appUrl }: { users: UserRow[]; appUrl: string
 
       <FormModal open={pass.open} onOpenChange={(open) => setPass((x) => ({ ...x, open }))} title="Contraseña nueva" submitLabel="Cambiar contraseña" pending={pending} onSubmit={savePass}>
         <PasswordField key={pass.n} name="new-password" autoComplete="new-password" initialValue={pass.value} initiallyVisible withRules withGenerator onValueChange={(value) => setPass((x) => ({ ...x, value }))} />
-        {loaded?.detail?.totp && <Toggle label="Quitar también sus 2 pasos" hint="Solo si perdió el celular donde ve los códigos." value={pass.drop} onChange={(drop) => setPass((x) => ({ ...x, drop }))} />}
-        <p className="text-xs leading-relaxed text-sb-variant">La anterior deja de servir, se cierran sus sesiones abiertas y le llega un aviso.</p>
+        {portal === "dev" && loaded?.detail?.totp && <Toggle label="Quitar también sus 2 pasos" hint="Solo si perdió el celular donde ve los códigos." value={pass.drop} onChange={(drop) => setPass((x) => ({ ...x, drop }))} />}
+        <p className="text-xs leading-relaxed text-sb-variant">La anterior deja de servir, se cierran sus sesiones abiertas y le llega un aviso.{portal === "admin" && loaded?.detail?.totp ? " Sus 2 pasos siguen activos: si perdió ese celular, pídele al desarrollador que los quite." : ""}</p>
       </FormModal>
 
       <FormModal open={!!made} onOpenChange={(o) => !o && setMade(null)} title="Contraseña cambiada" submitLabel="Listo" onSubmit={() => setMade(null)}>

@@ -49,6 +49,10 @@ export const RELEASES: Record<"client" | "admin", Release[]> = {
           { title: "Entérate al instante.", text: "Te llega un mensaje cuando alguien reserva o cancela, aunque tengas la página cerrada." },
           { title: "Se prenden y apagan con un toque.", text: "Hay un interruptor en «Seguridad», con un botón para probar que lleguen." },
         ] },
+        { title: "Tus clientes", items: [
+          { title: "Todo en un solo lugar.", text: "Toca a un cliente en «Clientes» y mira sus datos, sus reservas y cuánto ha pagado." },
+          { title: "Corrige y ayuda.", text: "Edita su nombre, celular o correo, y si olvidó su contraseña ponle una nueva y envíasela por WhatsApp." },
+        ] },
         { title: "Analizador", items: [
           { title: "Prueba los cortes de tu catálogo.", text: "«Otro corte» muestra los cortes de tus carpetas y simula el que elijas." },
         ] },
