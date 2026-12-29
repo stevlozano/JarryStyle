@@ -94,16 +94,16 @@ export function AppShell({ portal, sections, account, root, bellHref, bellCount 
             <span className="md:hidden">Jarry Style · </span>{active?.label ?? ""}
           </h1>
           <div className="flex shrink-0 items-center gap-2">
-            <Link href={bellHref} aria-label={portal === "client" ? `Avisos, ${bellCount} sin leer` : "Avisos"} className="sb-glass relative grid size-9 place-items-center rounded-full">
+            <Link href={bellHref} aria-label={bellCount ? `Avisos, ${bellCount} sin leer` : "Avisos"} className="sb-glass relative grid size-9 place-items-center rounded-full">
               <Bell className="size-4" />
               {bellCount > 0 && (
                 <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRING} className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-sb-primary text-[9px] font-bold text-sb-on-primary">
-                  {bellCount}
+                  {bellCount > 9 ? "9+" : bellCount}
                 </motion.span>
               )}
             </Link>
-            <Link href={account[0]?.href ?? root} className="sb-glass flex items-center gap-2 rounded-full px-3 py-1.5">
-              <span className="grid size-5 place-items-center rounded-full bg-sb-high text-[8px] font-semibold">{initials(user.name)}</span>
+            <Link href={account[0]?.href ?? root} aria-label={`Mi cuenta: ${user.name}`} className="sb-glass flex items-center gap-2 rounded-full px-3 py-1.5">
+              <span className="grid size-6 place-items-center rounded-full bg-sb-high text-[9px] font-semibold">{initials(user.name)}</span>
               <span className="hidden text-[11px] text-sb-variant sm:block">{user.name}</span>
               <span className="hidden text-[10px] font-medium uppercase text-sb-variant sm:inline">{user.subtitle}</span>
             </Link>

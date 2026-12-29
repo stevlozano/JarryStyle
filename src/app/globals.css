@@ -171,7 +171,8 @@ a.sb-glass:hover, button.sb-glass:hover { background: color-mix(in oklab, var(--
 
 /* Entradas: la página sube en cascada y los bloques llegan desenfocados */
 /* Entrada corta: el contenido aparece casi al instante (antes 520 ms + 200 ms de cascada) */
-.sb-page > * { animation: sb-rise 220ms var(--sb-ease) both; }
+/* `backwards` y no `both`: al terminar no queda nada aplicado, y lo «fijo» de adentro se fija a la pantalla */
+.sb-page > * { animation: sb-rise 220ms var(--sb-ease) backwards; }
 .sb-page > *:nth-child(2) { animation-delay: 20ms; }
 .sb-page > *:nth-child(3) { animation-delay: 40ms; }
 .sb-page > *:nth-child(n + 4) { animation-delay: 60ms; }
@@ -414,3 +415,22 @@ input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-dat
 @keyframes modal-scrim-in { from { background-color: transparent; } }
 @keyframes modal-scrim-out { to { background-color: transparent; } }
 @keyframes modal-hold { from { outline-offset: 0; } to { outline-offset: 0; } }
+
+/* ── Novedades: tarjeta y portada que se inclina al abrir la historia ── */
+.news-tilted [data-tilt] { transform: perspective(1400px) rotateX(34deg) rotateY(-6deg) rotateZ(16deg) scale(1.12); }
+.news-dim { animation: news-dim .3s ease-out; }
+.news-rise { animation: news-rise .55s var(--sb-ease); }
+@keyframes news-dim { from { opacity: 0; } }
+@keyframes news-rise { from { opacity: 0; transform: translateY(28px) scale(.95); } }
+
+/* ── Reserva en el celular: la píldora crece hasta ser la hoja de reserva. Se recorta, no se estira: nada se deforma ── */
+.cart-shadow { filter: drop-shadow(0 12px 18px rgb(16 16 24 / .22)); }
+.cart-dock { pointer-events: auto; clip-path: inset(calc(100% - 60px) 0px 0px 0px round 30px); transition: clip-path .42s var(--sb-ease); }
+.cart-dock[data-open="true"] { clip-path: inset(0px 0px 0px 0px round 32px); transition-duration: .56s; }
+.cart-scrim { transition: opacity .32s ease-out; }
+.cart-pill { transition: opacity .2s ease-out .16s; }
+.cart-dock[data-open="true"] .cart-pill { opacity: 0; pointer-events: none; transition-delay: 0s; }
+.cart-body > * { opacity: 0; transform: translateY(18px); transition: opacity .14s ease-out, transform .2s ease-out; }
+.cart-dock[data-open="true"] .cart-body > * { opacity: 1; transform: none; transition: opacity .34s ease-out, transform .5s var(--sb-ease); transition-delay: .06s; }
+.cart-dock[data-open="true"] .cart-body > *:nth-child(2) { transition-delay: .1s; }
+.cart-dock[data-open="true"] .cart-body > *:nth-child(n + 3) { transition-delay: .15s; }

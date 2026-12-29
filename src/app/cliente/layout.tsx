@@ -1,4 +1,6 @@
-import { PushCard } from "@/features/push/push-card";
+import { PushPrompt } from "@/features/push/push-prompt";
+import { NewsAnnouncer } from "@/features/news/news";
+import { RELEASES } from "@/features/news/releases";
 import { OfflineStatus } from "@/features/offline/offline-status";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavItem, NavSection } from "@/components/layout/nav-icons";
@@ -31,12 +33,14 @@ export default async function ClienteLayout({ children }: LayoutProps<"/cliente"
   ];
   const account: NavItem[] = [
     { href: "/cliente/perfil", label: "Mi perfil", icon: "user" },
+    { href: "/cliente/novedades", label: "Novedades", icon: "news" },
     { href: "/cliente/configuracion", label: "Configuración", icon: "settings" },
   ];
   return (
     <AppShell portal="client" sections={sections} account={account} root="/cliente" bellHref="/cliente/recordatorios" bellCount={unread} user={{ name: user.name, subtitle: "Cliente" }}>
       <OfflineStatus />
-      <PushCard portal="client" dismissible className="mb-4" />
+      <PushPrompt portal="client" />
+      <NewsAnnouncer release={RELEASES.client[0]} userId={user.id} />
       {children}
     </AppShell>
   );

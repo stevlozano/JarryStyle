@@ -1,5 +1,5 @@
 import {
-  Bell, CalendarDays, ScanFace, ChartNoAxesColumn, FolderTree, House, KeyRound, Scissors, Settings, ShieldCheck, SlidersHorizontal, Tag, User, Users, Wallet,
+  Bell, CalendarDays, ScanFace, ChartNoAxesColumn, FolderTree, House, KeyRound, Megaphone, Scissors, Settings, ShieldCheck, SlidersHorizontal, Tag, User, Users, Wallet,
 } from "lucide-react";
 
 export const navIcons = {
@@ -18,6 +18,7 @@ export const navIcons = {
   shield: ShieldCheck,
   key: KeyRound,
   face: ScanFace,
+  news: Megaphone,
 } as const;
 
 export type NavIcon = keyof typeof navIcons;

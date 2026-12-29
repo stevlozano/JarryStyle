@@ -15,7 +15,7 @@ import { InstallApp } from "@/features/push/install-app";
 import { photos } from "@/lib/photos";
 
 type Portal = "client" | "admin" | "dev";
-const field = "h-14 w-full rounded-2xl border-0 bg-white/[0.07] px-4 text-white outline-none placeholder:text-white/40 transition-colors focus:bg-white/10";
+const field = "h-14 w-full rounded-2xl border-0 bg-white/[0.07] px-4 text-white outline-none placeholder:text-white/40 transition-colors focus:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40";
 
 /** Login oscuro dividido (réplica del login de System-Trackin). Cada puerta solo deja pasar sus cuentas. */
 export function PortalLogin({ portal, next }: { portal: Portal; next?: string }) {
@@ -24,15 +24,17 @@ export function PortalLogin({ portal, next }: { portal: Portal; next?: string })
   const formRef = useRef<HTMLFormElement>(null);
   const [show, setShow] = useState(false);
   const [code, setCode] = useState("");
+  const [back, setBack] = useState(false);
   const [verifying, startVerify] = useTransition();
   const [bio, startBio] = useTransition();
   const [shake, setShake] = useState(0);
   const [seen, setSeen] = useState<unknown>(undefined);
-  const twoFactor = state?.ok && state.data?.twoFactor;
+  const twoFactor = !back && !!state?.ok && !!state.data?.twoFactor;
 
   // Cada error nuevo sacude el formulario (estado propio: se puede ajustar durante el render)
   if (state && state !== seen) {
     setSeen(state);
+    setBack(false);
     if (!state.ok) setShake((n) => n + 1);
   }
   // El toast vive en otro store (HeroUI): avisar durante el render rompe React, así que va en un efecto
@@ -40,9 +42,9 @@ export function PortalLogin({ portal, next }: { portal: Portal; next?: string })
     if (state && !state.ok) notify(state);
   }, [state]);
 
-  const submit2fa = () =>
+  const submit2fa = (c = code) =>
     startVerify(async () => {
-      const r = await verifyTwoFactor(code, next);
+      const r = await verifyTwoFactor(c, next);
       if (r && !r.ok) { notify(r); setCode(""); setShake((n) => n + 1); }
     });
 
@@ -64,29 +66,30 @@ export function PortalLogin({ portal, next }: { portal: Portal; next?: string })
   return (
     <main className="grid min-h-dvh bg-[#0b0b0b] text-white lg:h-dvh lg:grid-cols-[minmax(24rem,1fr)_1.25fr] lg:overflow-hidden">
       <section className="flex min-h-0 items-center justify-center overflow-y-auto px-6 py-10">
-        <form key={shake} ref={formRef} action={twoFactor ? undefined : action} onSubmit={twoFactor ? (e) => { e.preventDefault(); submit2fa(); } : undefined}
+        <form key={shake} ref={formRef} action={twoFactor ? undefined : action} onSubmit={twoFactor ? (e) => { e.preventDefault(); if (code.length === 6) submit2fa(); } : undefined}
           className={`flex w-full max-w-sm flex-col ${shake ? "sb-anim-shake" : ""}`}>
           {next && <input type="hidden" name="next" value={next} />}
           {!isAdmin && <BackButton dark fallback="/" className="mb-8 self-start" />}
           <div className="flex items-center justify-between gap-3">
             <Link href="/" className="flex min-w-0 items-center gap-2.5">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-base font-bold text-black">J</span>
-              <span className="flex min-w-0 flex-col text-[11px] leading-tight text-white/50">
+              <span className="flex min-w-0 flex-col text-[11px] leading-tight text-white/60">
                 <span className="truncate font-semibold text-white">Jarry Style</span>
                 <span>{isDev ? "Consola de desarrollo" : isAdmin ? "Panel del barbero" : "Clientes"}</span>
               </span>
             </Link>
             <h1 className="shrink-0 text-4xl font-extralight tracking-tight">Ingresar</h1>
           </div>
-          <p className="mt-6 text-center text-sm leading-relaxed text-white/40">
+          <p className="mt-6 text-center text-sm leading-relaxed text-white/60">
             {isDev ? <>Consola de la plataforma.<br />Solo la cuenta de desarrollador entra aquí.</> : isAdmin ? <>Acceso exclusivo del administrador.<br />Las cuentas de clientes no entran aquí.</> : <>Ingresa para ver tus reservas,<br />promociones y recordatorios</>}
           </p>
 
           {twoFactor ? (
             <div className="mt-8 flex flex-col gap-3">
               <p className="text-center text-sm text-white/70">Escribe el código de 6 dígitos de tu app de verificación.</p>
-              <input aria-label="Código de verificación" placeholder="000 000" className={`${field} text-center text-2xl tracking-[0.4em]`} inputMode="numeric" autoComplete="one-time-code" autoFocus
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} required />
+              <input aria-label="Código de verificación" placeholder="000000" className={`${field} text-center text-2xl tracking-[0.4em]`} inputMode="numeric" autoComplete="one-time-code" autoFocus
+                value={code} onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(c); if (c.length === 6 && !verifying) submit2fa(c); }} required />
+              <button type="button" onClick={() => { setBack(true); setCode(""); }} className="py-2 text-sm text-white/60 hover:text-white">Volver a la contraseña</button>
             </div>
           ) : (
             <div className="mt-8 flex flex-col gap-3">
@@ -100,7 +103,7 @@ export function PortalLogin({ portal, next }: { portal: Portal; next?: string })
             </div>
           )}
 
-          <div className="my-8 flex items-center gap-3 text-xs text-white/30">
+          <div className="my-8 flex items-center gap-3 text-xs text-white/60">
             <span className="h-px flex-1 bg-white/10" />
             {isAdmin ? "Solo personal autorizado" : "Cortes · Barba · Spa"}
             <span className="h-px flex-1 bg-white/10" />
@@ -109,12 +112,12 @@ export function PortalLogin({ portal, next }: { portal: Portal; next?: string })
           <SlideToSubmit label={twoFactor ? "Verificar" : "Ingresar"} loading={pending || verifying} onComplete={() => formRef.current?.requestSubmit()} />
 
           {!twoFactor && (
-            <button type="button" onClick={withFingerprint} disabled={bio} className="mt-4 flex items-center justify-center gap-2 rounded-full py-3 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white">
+            <button type="button" onClick={withFingerprint} disabled={bio} className="mt-4 flex items-center justify-center gap-2 rounded-full py-3 text-sm text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white">
               <Fingerprint className="size-4" /> {bio ? "Esperando huella…" : "Entrar con huella"}
             </button>
           )}
           {!isAdmin && (
-            <p className="mt-4 text-center text-[12px] text-white/40">
+            <p className="mt-4 text-center text-[12px] text-white/60">
               ¿Nuevo aquí? <Link className="text-white/80 underline underline-offset-2" href="/registro">Crea tu cuenta</Link>
             </p>
           )}

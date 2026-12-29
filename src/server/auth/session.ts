@@ -53,6 +53,8 @@ export async function createSession(p: SessionPayload) {
   const jar = await cookies();
   jar.set(COOKIE[portal], await sign({ ...p, portal }, MAX_AGE[portal]), { ...base(portal), maxAge: MAX_AGE[portal] });
   jar.delete(PENDING_COOKIE);
+  // Marca de «acaba de ingresar»: el panel la usa una vez para ofrecer las notificaciones
+  jar.set("js_fresh", "1", { path: "/", maxAge: 120, sameSite: "lax" });
 }
 
 export async function readSession(portal: Portal): Promise<SessionPayload | null> {

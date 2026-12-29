@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { PushCard } from "@/features/push/push-card";
+import { PushPrompt } from "@/features/push/push-prompt";
+import { NewsAnnouncer } from "@/features/news/news";
+import { RELEASES } from "@/features/news/releases";
 import { OfflineStatus } from "@/features/offline/offline-status";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavItem, NavSection } from "@/components/layout/nav-icons";
@@ -41,6 +43,7 @@ const sections: NavSection[] = [
 ];
 const account: NavItem[] = [
   { href: "/adminbarber/perfil", label: "Mi perfil", icon: "user" },
+  { href: "/adminbarber/novedades", label: "Novedades", icon: "news" },
   { href: "/adminbarber/seguridad", label: "Seguridad", icon: "shield" },
 ];
 
@@ -53,7 +56,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/adminbarbe
     <AppShell portal="admin" sections={sections} account={account} root="/adminbarber" bellHref="/adminbarber/reservas?r=hoy" user={{ name: user.name, subtitle: "Admin" }}>
       <OfflineStatus sync />
       <PlanBanner userId={user.id} />
-      <PushCard portal="admin" dismissible className="mb-4" />
+      <PushPrompt portal="admin" />
+      <NewsAnnouncer release={RELEASES.admin[0]} userId={user.id} />
       {children}
     </AppShell>
   );

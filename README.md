@@ -70,6 +70,13 @@ En **Mis planes** cada plan es **Suscripción** (cada 1/2/3/6/12 meses) o **Pago
 - Dev: planes por vencer, vencidos y pagados.
 - Probar: Configuración (cliente) o Seguridad (barbero) → «Probar».
 
+Al ingresar, una ventana ofrece activarlas (`features/push/push-prompt.tsx`); después se prenden y apagan con el interruptor de Configuración / Seguridad.
+
+## Novedades (anunciar una actualización)
+
+Agrega un bloque ARRIBA de la lista del panel que corresponda en `src/features/news/releases.ts` y su portada en `public/novedades/` (captura clara, 1800 px de ancho).
+Sale una vez por persona en cada equipo como tarjeta «Novedad»; «Ver más» la abre a pantalla completa y queda guardada en el menú «Novedades».
+
 ## Qué hace
 
 | Rol | Rutas | Funciones |
