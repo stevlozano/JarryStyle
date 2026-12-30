@@ -1,6 +1,7 @@
 import { dispatchDueReminders, purgeExpired } from "@/features/notifications/dispatch";
 import { runPlanReminders } from "@/features/plans/reminders";
 import { purgeExpiredFaceAnalyses } from "@/features/face/queries";
+import { purgeOldPersonalData } from "@/features/legal/retention";
 import { purgeOlderThan } from "@/server/storage/r2";
 
 // Siempre al momento (nunca en caché) y con margen para enviar muchas notificaciones
@@ -21,5 +22,7 @@ export async function GET(req: Request) {
   const faceExpired = await purgeExpiredFaceAnalyses();
   // Fotos que se subieron solo para la IA y quedaron sueltas (se cerró la app antes de terminar)
   const faceTmp = await purgeOlderThan("face-tmp/", 24 * 3_600_000).catch((e) => { console.error("Limpieza face-tmp:", e); return -1; });
-  return Response.json({ sent, planNotices, faceExpired, faceTmp }, { headers: { "Cache-Control": "no-store" } });
+  // Lo prometido en la Política de privacidad: a los 12 meses se borra quién reservó sin cuenta y la actividad
+  const old = await purgeOldPersonalData().catch((e) => { console.error("Limpieza de 12 meses:", e); return null; });
+  return Response.json({ sent, planNotices, faceExpired, faceTmp, old }, { headers: { "Cache-Control": "no-store" } });
 }

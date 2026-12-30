@@ -1,7 +1,7 @@
 import "server-only";
 import { getSettings } from "@/features/booking/queries";
 
-export const LEGAL_UPDATED = "25 de noviembre de 2026";
+export const LEGAL_UPDATED = "30 de diciembre de 2026";
 
 /** Datos del responsable para las páginas legales (se completan en Condiciones del panel). */
 export async function getBusiness() {
@@ -13,6 +13,7 @@ export async function getBusiness() {
     address: s.address,
     email: s.contactEmail,
     whatsapp: s.whatsapp,
+    faceDays: s.faceRetentionDays,
   };
 }
 

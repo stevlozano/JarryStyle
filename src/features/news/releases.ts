@@ -14,6 +14,24 @@ export type Release = {
 export const RELEASES: Record<"client" | "admin", Release[]> = {
   client: [
     {
+      id: "2026-12-30", date: "30 dic 2026", cover: "/novedades/2026-12-30.webp",
+      card: { title: "Tus datos, más claros", text: "Actualizamos la Política de privacidad: qué guardamos, por cuánto tiempo y quién lo ve." },
+      title: "Tus datos, más claros",
+      heading: "Privacidad · 30 de diciembre 2026",
+      intro: "Reescribimos la Política de privacidad para que diga, sin rodeos, qué pasa con tus datos. La encuentras al final de la página principal.",
+      sections: [
+        { title: "Qué cambia", items: [
+          { title: "El análisis del rostro, explicado.", text: "Es opcional. Ahora lees qué se guarda, por cuántos días y qué recibe la inteligencia artificial si la autorizas." },
+          { title: "Con nombre y apellido.", text: "Decimos qué empresas guardan la información y que sus servidores pueden estar fuera del Perú." },
+        ] },
+        { title: "Borrar es borrar", items: [
+          { title: "Tu cuenta y tus fotos.", text: "Al eliminar tu cuenta también se borran los análisis del rostro vinculados a ella, con sus fotos." },
+          { title: "A los 12 meses.", text: "Se borra solo el nombre y celular de quien reservó sin cuenta, y el historial de visitas." },
+        ] },
+      ],
+      more: ["Puedes ver, corregir o eliminar tus datos desde tu panel."],
+    },
+    {
       id: "2026-12", date: "29 dic 2026", cover: "/novedades/2026-12-cliente.webp",
       card: { title: "Reserva más fácil", text: "Tu reserva queda siempre a la mano y los avisos de tu cita llegan a tu celular." },
       title: "Una gran actualización",
@@ -34,6 +52,23 @@ export const RELEASES: Record<"client" | "admin", Release[]> = {
     },
   ],
   admin: [
+    {
+      id: "2026-12-30", date: "30 dic 2026", cover: "/novedades/2026-12-30.webp",
+      card: { title: "Privacidad al día", text: "Las páginas legales ahora explican el analizador, y los datos viejos se borran solos." },
+      title: "Privacidad al día",
+      heading: "Privacidad · 30 de diciembre 2026",
+      intro: "Ordenamos lo legal de tu barbería para que lo que prometes a tus clientes sea lo que hace el sistema.",
+      sections: [
+        { title: "Analizador", items: [
+          { title: "Permiso de la IA más claro.", text: "El texto que acepta tu cliente ahora dice a qué empresas va su foto y que es opcional. Léeselo antes de marcarlo." },
+          { title: "Si el cliente elimina su cuenta.", text: "Se borran también sus análisis y sus fotos." },
+        ] },
+        { title: "Borrado automático", items: [
+          { title: "Reservas sin cuenta.", text: "A los 12 meses se borran el nombre, el celular y la nota. La cita y el cobro quedan para tus cuentas." },
+        ] },
+      ],
+      more: ["Completa tu nombre legal, RUC, dirección y correo en «Condiciones»: salen en las páginas legales."],
+    },
     {
       id: "2026-12", date: "29 dic 2026", cover: "/novedades/2026-12-barbero.webp",
       card: { title: "Grandes mejoras", text: "Tus clientes reservan más fácil desde el celular y tú te enteras al instante." },

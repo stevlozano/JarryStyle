@@ -30,7 +30,7 @@ export default async function Derechos() {
         },
         {
           id: "cancelacion", title: "Cancelación (eliminar tus datos)",
-          body: <p>Puedes eliminar tu cuenta tú mismo en <Link href="/cliente/configuracion">Configuración → Eliminar mi cuenta</Link>. Borramos tu nombre, celular, correo de acceso, contraseña, huellas y recordatorios; tus citas pasadas quedan sin datos personales para la contabilidad de la barbería.</p>,
+          body: <p>Puedes eliminar tu cuenta tú mismo en <Link href="/cliente/configuracion">Configuración → Eliminar mi cuenta</Link>. Borramos tu nombre, celular, correo de acceso, contraseña, huellas, recordatorios y los análisis del rostro vinculados a tu cuenta, con sus fotos; tus citas pasadas quedan sin datos personales para la contabilidad de la barbería. Si te hicieron un análisis del rostro sin vincularlo a una cuenta, o reservaste sin cuenta, pídenos borrarlo por los medios de contacto.</p>,
         },
         {
           id: "oposicion", title: "Oposición",

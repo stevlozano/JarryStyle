@@ -16,7 +16,7 @@ export function DeleteAccount() {
     <section className="sb-card mt-4 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
       <div className="max-w-xl">
         <h2 className="text-lg font-semibold">Eliminar mi cuenta</h2>
-        <p className="text-sm text-muted">Borra tu nombre, celular, correo de acceso, contraseña, huellas y recordatorios. Tus citas futuras se cancelan y las pasadas quedan sin tus datos. No se puede deshacer.</p>
+        <p className="text-sm text-muted">Borra tu nombre, celular, correo de acceso, contraseña, huellas, recordatorios y tus análisis del rostro con sus fotos. Tus citas futuras se cancelan y las pasadas quedan sin tus datos. No se puede deshacer.</p>
       </div>
       <Button variant="danger-soft" className="rounded-full" onPress={() => { setPwd(""); setOpen(true); }}>
         <Trash2 className="size-4" /> Eliminar cuenta

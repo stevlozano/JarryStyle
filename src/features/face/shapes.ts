@@ -112,8 +112,9 @@ export const PHOTO_CONSENT_TEXT =
 export const RETENTION_OPTIONS = [30, 90, 180] as const;
 
 export const AI_CONSENT_TEXT =
-  "Además, autorizo enviar mi foto a la inteligencia artificial de Google (Gemini) solo para leer mi tipo de cabello " +
-  "y mostrarme cómo me quedaría el corte. No se usa para identificarme y la barbería no la guarda (salvo que acepte guardarla arriba).";
+  "Además, autorizo enviar mi foto a la inteligencia artificial de Google (Gemini) y de Cloudflare, fuera del Perú, para leer mi tipo de cabello " +
+  "y mostrarme cómo me quedaría el corte. No la usamos para identificarme y la barbería no la guarda (salvo que acepte guardarla arriba). " +
+  "Según sus condiciones, Google puede revisar lo que recibe y usarlo para mejorar sus servicios. Es opcional: sin esto igual recibo mis recomendaciones.";
 
 export const CONSENT_TEXT =
   "Autorizo a la barbería a usar la cámara para medir la forma de mi rostro y sugerirme cortes. " +

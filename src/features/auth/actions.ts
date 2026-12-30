@@ -10,6 +10,7 @@ import QRCode from "qrcode";
 import { db, schema } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, readPending2FA, roleOf, setPending2FA, type Portal } from "@/server/auth/session";
+import { deleteKeys } from "@/server/storage/r2";
 import { logEvent } from "@/server/telemetry/log";
 import { getSessionUser } from "@/server/auth/dal";
 import { clearFails, isBlocked, registerFail } from "@/server/auth/rate-limit";
@@ -217,6 +218,11 @@ export async function deleteMyAccount(password: string): Promise<ActionResult> {
   if (!me) return { ok: false, error: "Inicia sesión" };
   const u = await db.query.users.findFirst({ where: eq(schema.users.id, me.id) });
   if (!u || !(await verifyPassword(password, u.passwordHash))) return { ok: false, error: "Contraseña incorrecta" };
+  // Análisis del rostro: primero las fotos; si el almacén falla no se borra nada y puede reintentar
+  const face = await db.select({ photoKey: schema.faceAnalyses.photoKey }).from(schema.faceAnalyses).where(eq(schema.faceAnalyses.clientId, me.id));
+  try { await deleteKeys(face.flatMap((f) => (f.photoKey ? [f.photoKey] : []))); }
+  catch (e) { console.error("Eliminar cuenta, fotos:", e); return { ok: false, error: "No pudimos borrar tus fotos. Inténtalo otra vez en unos minutos." }; }
+  await db.delete(schema.faceAnalyses).where(eq(schema.faceAnalyses.clientId, me.id));
   // Citas futuras: se cancelan; todas quedan sin datos personales (se conservan solo para la contabilidad)
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(new Date());
   const mine = await db.select().from(schema.bookings).where(eq(schema.bookings.userId, me.id));
